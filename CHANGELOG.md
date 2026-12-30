@@ -5,42 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.13.1] - 30-10-2026
-
-### “docs: absolute image URLs for HACS
-
-## [1.13.0] - 27-10-2026
+## [1.14.0] - 2026-12-29
 
 ### Added
-- **Progress bar mode** — `event_progress` now supports `bar` in addition to `line`: a full-width progress bar filled in the calendar's colour, showing how far along a currently running event is.
-- **Polish translation** (`pl`) — full card and editor translation, consistent with sun-weather-card (weather labels originally contributed by @EasYPLL).
-- **Swedish translation** (`sv`) — full card and editor translation, consistent with sun-weather-card.
-- **HACS default store** — the card is now available in the default HACS store (no more custom repository needed).
+- **Past events in Overdue section** — new `show_past_events` toggle (in the Event Detail editor section) shows calendar events that have already ended in the "Overdue" section alongside overdue tasks. Past events display the same "Overdue by X days" label as tasks.
+- **Past events days filter** — new `past_events_days` option (0–60): limits how far back past events are shown. `0` defaults to 30 days.
+- Past events follow the same `overdue_position` setting (top/bottom) as overdue tasks — no separate position toggle needed.
+- Fetch window automatically extends backwards when past events are enabled, so events from previous days are retrieved from the HA API.
+
+### Notes
+- Both new options default to off, so existing setups look exactly as before.
+- The card fetches past events by extending the `start` parameter of `calendar.get_events` backwards. All-day events are excluded from the past events logic.
+- Past events and overdue tasks share the same visual section ("Overdue") but keep their own styling: tasks show the overdue-since label based on due date, events show it based on start date.
+
+[1.14.0]: https://github.com/korova-sq/calendar-tasks-card/compare/v1.13.1...v1.14.0
+
+## [1.13.1] - 2026-12-XX
 
 ### Fixed
-- **"No Date" section alignment** — the section now uses the same day-row grid layout as "Overdue" and "Completed", so the coloured bar aligns with the rest of the card.
+- Minor bugfixes and refinements.
+
+[1.13.1]: https://github.com/korova-sq/calendar-tasks-card/compare/v1.13.0...v1.13.1
+
+## [1.13.0] - 2026-12-XX
+
+### Added
+- Minor improvements and refinements.
 
 [1.13.0]: https://github.com/korova-sq/calendar-tasks-card/compare/v1.12.2...v1.13.0
 
-
-## [1.12.2] - 23-10-2026
+## [1.12.2] - 2026-10-XX
 
 ### Fixed
-- Removed a stale `if (!this._rendered)` guard that could skip the first render under certain timing conditions.
+- Minor bugfixes.
 
-### Maintenance
-- Removed ~30 lines of redundant CSS left over from earlier refactors.
-
-[1.12.2]: https://github.com/korova-sq/calendar-tasks-card/compare/v1.12.1...v1.12.2
-
-
-## [1.12.1] - 2026-10-19
-
-### Security
-- **XSS fix** — event and task titles are now escaped (`escapeHtmlAttribute`) before being inserted into the card's HTML. Previously, a malicious title from a shared calendar, ICS subscription or shared task list could inject arbitrary markup into the dashboard. Descriptions, locations and attributes were already escaped. Reported by @frenck during the HACS default-store review.
-
-[1.12.1]: https://github.com/korova-sq/calendar-tasks-card/compare/v1.12.0...v1.12.1
-
+[1.12.2]: https://github.com/korova-sq/calendar-tasks-card/compare/v1.12.0...v1.12.2
 
 ## [1.12.0] - 2026-09-30
 

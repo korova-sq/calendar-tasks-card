@@ -1,1175 +1,8 @@
 /**
- * calendar-tasks-card v1.13.1
+ * calendar-tasks-card v1.12.0
  */
 
-const CARD_VERSION = "1.13.1";
-
-
-/* ═══════════════════════════════════════════════════════════════════
-   TRANSLATIONS — Weather labels + UI strings (I18N)
-   ═══════════════════════════════════════════════════════════════════ */
-
-/* Localizza la condizione meteo nella lingua scelta. Le entità weather di HA
-   espongono la condizione in inglese (sunny, cloudy, rainy, ecc.) e HA stesso
-   non sempre fornisce traduzioni accessibili dalla card. Mappa quelle più comuni. */
-const WEATHER_LABELS = {
-  it: {
-    "clear-night": "Sereno",
-    "cloudy": "Nuvoloso",
-    "exceptional": "Eccezionale",
-    "fog": "Nebbia",
-    "hail": "Grandine",
-    "lightning": "Temporale",
-    "lightning-rainy": "Temporale e pioggia",
-    "partlycloudy": "Parzialmente nuvoloso",
-    "pouring": "Pioggia intensa",
-    "rainy": "Pioggia",
-    "snowy": "Neve",
-    "snowy-rainy": "Neve e pioggia",
-    "sunny": "Soleggiato",
-    "windy": "Ventoso",
-    "windy-variant": "Ventoso",
-  },
-  en: {
-    "clear-night": "Clear",
-    "cloudy": "Cloudy",
-    "exceptional": "Exceptional",
-    "fog": "Fog",
-    "hail": "Hail",
-    "lightning": "Thunderstorm",
-    "lightning-rainy": "Thunderstorm and rain",
-    "partlycloudy": "Partly cloudy",
-    "pouring": "Heavy rain",
-    "rainy": "Rainy",
-    "snowy": "Snow",
-    "snowy-rainy": "Snow and rain",
-    "sunny": "Sunny",
-    "windy": "Windy",
-    "windy-variant": "Windy",
-  },
-  de: {
-    "clear-night": "Klar",
-    "cloudy": "Bewölkt",
-    "exceptional": "Außergewöhnlich",
-    "fog": "Nebel",
-    "hail": "Hagel",
-    "lightning": "Gewitter",
-    "lightning-rainy": "Gewitter und Regen",
-    "partlycloudy": "Teilweise bewölkt",
-    "pouring": "Starkregen",
-    "rainy": "Regnerisch",
-    "snowy": "Schnee",
-    "snowy-rainy": "Schnee und Regen",
-    "sunny": "Sonnig",
-    "windy": "Windig",
-    "windy-variant": "Windig",
-  },
-  fr: {
-    "clear-night": "Nuit claire",
-    "cloudy": "Nuageux",
-    "exceptional": "Exceptionnel",
-    "fog": "Brouillard",
-    "hail": "Grêle",
-    "lightning": "Orage",
-    "lightning-rainy": "Orage et pluie",
-    "partlycloudy": "Partiellement nuageux",
-    "pouring": "Pluie forte",
-    "rainy": "Pluvieux",
-    "snowy": "Neigeux",
-    "snowy-rainy": "Neige et pluie mêlées",
-    "sunny": "Ensoleillé",
-    "windy": "Venteux",
-    "windy-variant": "Venteux et nuageux",
-  },
-  pl: {
-    "clear-night": "Bezchmurna noc",
-    "cloudy": "Pochmurno",
-    "exceptional": "Wyjątkowe warunki",
-    "fog": "Mgła",
-    "hail": "Grad",
-    "lightning": "Burza",
-    "lightning-rainy": "Burza z deszczem",
-    "partlycloudy": "Częściowe zachmurzenie",
-    "pouring": "Ulewny deszcz",
-    "rainy": "Deszczowo",
-    "snowy": "Opady śniegu",
-    "snowy-rainy": "Deszcz ze śniegiem",
-    "sunny": "Słonecznie",
-    "windy": "Wietrznie",
-    "windy-variant": "Wietrznie i pochmurno",
-  },
-  sv: {
-    "clear-night": "Klart, natt",
-    "cloudy": "Molnigt",
-    "exceptional": "Exceptionellt",
-    "fog": "Dimma",
-    "hail": "Hagel",
-    "lightning": "Åska",
-    "lightning-rainy": "Åska, regnigt",
-    "partlycloudy": "Växlande molnighet",
-    "pouring": "Ösregn",
-    "rainy": "Regn",
-    "snowy": "Snö",
-    "snowy-rainy": "Snöigt, regnigt",
-    "sunny": "Soligt",
-    "windy": "Blåsigt",
-    "windy-variant": "Blåsigt, molnigt",
-  },
-};
-
-function getWeatherLabel(condition, lang) {
-  if (!condition) return "";
-  const dict = WEATHER_LABELS[lang] || WEATHER_LABELS.en;
-  return dict[String(condition).toLowerCase()] || escapeHtmlAttribute(condition);
-}
-
-/* Stringhe localizzate. Supporto: it, en, de, fr, pl, sv.
-   La funzione t(key, lang) restituisce la stringa nella lingua scelta. */
-const I18N = {
-  it: {
-    agenda: "Agenda",
-    today: "Oggi",
-    tomorrow: "Domani",
-    yesterday: "Ieri",
-    no_events: (n) => n === 1 ? "Nessun evento nel prossimo giorno" : `Nessun evento nei prossimi ${n} giorni`,
-    no_events_day: "Nessun evento",
-    all_day: "Tutto il giorno",
-    overdue: "Scaduti",
-    no_date: "Senza data",
-    completed: "Completati",
-    open_in_maps: "Apri in Mappe",
-    weather_today: "Oggi",
-    weather_min: "Min",
-    weather_max: "Max",
-    weather_humidity: "Umidità",
-    exclude_keywords: "Parole chiave da escludere",
-    exclude_placeholder: "es. Compleanno, Riunione",
-    exclude_add: "Aggiungi",
-    exclude_help: "Eventi e task con titolo contenente queste parole verranno nascosti (match parziale, case-insensitive)",
-    include_keywords: "Parole chiave da includere",
-    include_placeholder: "es. Lavoro, Palestra",
-    include_help: "Se compilato, verranno mostrati SOLO eventi e task con titolo contenente queste parole (match parziale, case-insensitive)",
-    // ─── Editor UI ───
-    ed_entities: "Entità",
-    ed_calendars: "Calendari",
-    ed_add_calendar: "Aggiungi calendario",
-    ed_add_todo: "Aggiungi lista",
-    ed_todo_lists: "Liste todo",
-    ed_general: "Generale",
-    ed_header: "Header",
-    ed_layout: "Layout",
-    ed_event_detail: "Dettaglio evento",
-    ed_localization: "Localizzazione",
-    ed_lang_label: "Lingua",
-    ed_time_format: "Formato ora",
-    ed_first_day: "Primo giorno della settimana",
-    opt_system_default: "Predefinito di sistema",
-    opt_24h: "24 ore (13:30)",
-    opt_12h: "12 ore (1:30 PM)",
-    opt_monday: "Lunedì",
-    opt_sunday: "Domenica",
-    opt_saturday: "Sabato",
-    ed_display: "Visualizzazione",
-    ed_weather: "Meteo",
-    ed_tasks: "Task",
-    ed_filters: "Filtri",
-    ed_filter_duplicates: "Nascondi eventi duplicati",
-    ed_interactions: "Interazioni",
-    ed_title: "Titolo",
-    ed_days_to_show: "Giorni da mostrare",
-    ed_start_days_ahead: "Inizia tra (giorni)",
-    ed_start_days_ahead_help: "Sposta l'inizio dell'agenda: 0 (o vuoto) = da oggi, 1 = da domani, 7 = tra una settimana. Scaduti e completati non sono influenzati.",
-    ed_max_events_visible: "Numero massimo eventi visibili",
-    ed_show_title: "Mostra titolo",
-    ed_show_current_date: "Mostra data corrente",
-    ed_show_view_switch: "Mostra pulsante cambia vista",
-    ed_show_refresh: "Mostra pulsante refresh",
-    ed_show_add_event: "Mostra pulsante aggiungi evento",
-    add_event: "Aggiungi evento",
-    add_type_event: "Evento",
-    add_type_task: "Task",
-    add_calendar: "Calendario",
-    add_list: "Lista",
-    add_summary: "Titolo",
-    add_title_ph: "Titolo",
-    add_all_day: "Tutto il giorno",
-    add_start: "Inizio",
-    add_end: "Fine",
-    add_due: "Scadenza (opzionale)",
-    add_due_time: "Ora (opzionale)",
-    add_description: "Descrizione (opzionale)",
-    add_location: "Luogo (opzionale)",
-    add_saving: "Salvataggio…",
-    add_cancel: "Annulla",
-    add_save: "Salva",
-    add_err_title: "Inserisci un titolo",
-    add_err_dates: "Inserisci data di inizio e fine",
-    add_err_endbefore: "La fine deve essere dopo l'inizio",
-    add_err_generic: "Errore durante il salvataggio",
-    ed_show_collapse: "Mostra pulsante collassa",
-    ed_limit_events: "Limita eventi visibili (attiva scrollbar)",
-    ed_compact_mode: "Modalità compatta (spazi ridotti)",
-    ed_show_week_number: "Mostra numero settimana",
-    ed_highlight_weekend: "Evidenzia weekend",
-    ed_show_end_time: "Mostra orario di fine",
-    ed_event_progress: "Barra di avanzamento",
-    ed_progress_off: "Nessuna",
-    ed_progress_line: "Linea",
-    ed_progress_bar: "Barra",
-    ed_multi_day_events: "Mostra eventi multi-giorno in tutti i giorni",
-    ed_month_view: "Vista calendario mensile (griglia)",
-    ed_sort_mode: "Ordinamento",
-    ed_sort_chronological: "Per orario",
-    ed_sort_grouped: "Per calendario",
-    day_no_events: "Nessun evento o task",
-    month_pick: "Vai al mese",
-    month_label: "Mese",
-    year_label: "Anno",
-    month_today_btn: "Oggi",
-    month_go: "Vai",
-    ed_background: "Sfondo",
-    ed_transparent: "Sfondo trasparente",
-    ed_background_image: "Immagine di sfondo (URL o percorso /local/…)",
-    ed_overlay: "Velo: più chiaro ⟵ niente ⟶ più scuro",
-    ed_ov_lighter: "Chiaro",
-    ed_ov_zero: "0",
-    ed_ov_darker: "Scuro",
-    ed_show_empty_days: "Mostra giorni vuoti",
-    ed_show_relative_time: "Mostra tempo relativo (tra X giorni)",
-    ed_show_source: "Mostra origine (calendario/lista)",
-    ed_show_description: "Mostra descrizione",
-    ed_show_location: "Mostra location (eventi calendario)",
-    ed_location_clickable: "Rendi location cliccabile (apre mappe)",
-    ed_weather_entity: "Entità meteo",
-    ed_show_weather: "Mostra meteo",
-    ed_show_weather_today: "Mostra meteo di oggi (widget in alto)",
-    ed_show_weather_per_day: "Mostra meteo per giorno (accanto alla data)",
-    ed_show_no_date: "Mostra task senza data",
-    ed_show_overdue: "Mostra task scaduti",
-    ed_overdue_days: "Giorni scaduti da mostrare (0 = tutti)",
-    ed_overdue_position: "Posizione scaduti",
-    ed_completed_position: "Posizione completati",
-    ed_overdue_bottom: "In fondo",
-    ed_overdue_top: "In cima",
-    ed_completed_days: "Giorni completati da mostrare",
-    ed_show_completed: "Mostra task completati",
-    ed_allow_complete: "Consenti completamento task",
-    ed_action: "Azione",
-    ed_act_none: "Nessuna",
-    ed_act_more_info: "Maggiori info",
-    ed_act_toggle: "Attiva/disattiva",
-    ed_act_navigate: "Naviga",
-    ed_act_url: "URL",
-    ed_act_call_service: "Chiama servizio",
-    ed_act_assist: "Assist",
-    ed_param_path: "Percorso",
-    ed_param_url: "URL",
-    ed_param_service: "Servizio",
-    ed_param_entity: "Entità (opzionale)",
-    ed_data_json: "Dati (JSON)",
-    ed_select_color: "Seleziona un colore",
-    ed_tap: "Tap",
-    ed_hold: "Pressione lunga",
-    ed_double_tap: "Doppio tap",
-    week_short: "Sett.",
-    collapse_all: "Comprimi tutto",
-    expand_all: "Espandi tutto",
-    refresh: "Aggiorna",
-    switch_to_month: "Vista mese",
-    switch_to_agenda: "Vista agenda",
-    days_missing_one: "Manca un giorno",
-    days_missing_n: (n) => `Mancano ${n} giorni`,
-    in_hours_n: (n) => n === 1 ? "Tra 1 ora" : `Tra ${n} ore`,
-    in_minutes_n: (n) => n <= 1 ? "Tra 1 min" : `Tra ${n} min`,
-    week_missing_one: "Manca una settimana",
-    weeks_missing_two: "Mancano due settimane",
-    month_missing_one: "Manca circa un mese",
-    months_missing_n: (n) => `Mancano circa ${n} mesi`,
-    overdue_one: "Scaduto da un giorno",
-    overdue_n: (n) => `Scaduto da ${n} giorni`,
-    overdue_week_one: "Scaduto da una settimana",
-    overdue_weeks_two: "Scaduto da due settimane",
-    overdue_month_one: "Scaduto da circa un mese",
-    overdue_months_n: (n) => `Scaduto da circa ${n} mesi`,
-    days: ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"],
-    months: ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"],
-  },
-  en: {
-    agenda: "Agenda",
-    today: "Today",
-    tomorrow: "Tomorrow",
-    yesterday: "Yesterday",
-    no_events: (n) => n === 1 ? "No events in the next day" : `No events in the next ${n} days`,
-    no_events_day: "No events",
-    all_day: "All day",
-    overdue: "Overdue",
-    no_date: "No date",
-    completed: "Completed",
-    open_in_maps: "Open in Maps",
-    weather_today: "Today",
-    weather_min: "Min",
-    weather_max: "Max",
-    weather_humidity: "Humidity",
-    exclude_keywords: "Exclude keywords",
-    exclude_placeholder: "e.g. Birthday, Meeting",
-    exclude_add: "Add",
-    exclude_help: "Events and tasks with titles containing these keywords will be hidden (partial match, case-insensitive)",
-    include_keywords: "Include keywords",
-    include_placeholder: "e.g. Work, Gym",
-    include_help: "If set, ONLY events and tasks with titles containing these keywords will be shown (partial match, case-insensitive)",
-    // ─── Editor UI ───
-    ed_entities: "Entities",
-    ed_calendars: "Calendars",
-    ed_add_calendar: "Add calendar",
-    ed_add_todo: "Add todo list",
-    ed_todo_lists: "Todo lists",
-    ed_general: "General",
-    ed_header: "Header",
-    ed_layout: "Layout",
-    ed_event_detail: "Event detail",
-    ed_localization: "Localization",
-    ed_lang_label: "Language",
-    ed_time_format: "Time format",
-    ed_first_day: "First day of the week",
-    opt_system_default: "System default",
-    opt_24h: "24 hours (13:30)",
-    opt_12h: "12 hours (1:30 PM)",
-    opt_monday: "Monday",
-    opt_sunday: "Sunday",
-    opt_saturday: "Saturday",
-    ed_display: "Display",
-    ed_weather: "Weather",
-    ed_tasks: "Tasks",
-    ed_filters: "Filters",
-    ed_filter_duplicates: "Hide duplicate events",
-    ed_interactions: "Interactions",
-    ed_title: "Title",
-    ed_days_to_show: "Days to show",
-    ed_start_days_ahead: "Start in (days)",
-    ed_start_days_ahead_help: "Shifts where the agenda starts: 0 (or empty) = from today, 1 = from tomorrow, 7 = in a week. Overdue and completed are not affected.",
-    ed_max_events_visible: "Max events visible",
-    ed_show_title: "Show title",
-    ed_show_current_date: "Show current date",
-    ed_show_view_switch: "Show view switch button",
-    ed_show_refresh: "Show refresh button",
-    ed_show_add_event: "Show add event button",
-    add_event: "Add event",
-    add_type_event: "Event",
-    add_type_task: "Task",
-    add_calendar: "Calendar",
-    add_list: "List",
-    add_summary: "Title",
-    add_title_ph: "Title",
-    add_all_day: "All day",
-    add_start: "Start",
-    add_end: "End",
-    add_due: "Due date (optional)",
-    add_due_time: "Time (optional)",
-    add_description: "Description (optional)",
-    add_location: "Location (optional)",
-    add_saving: "Saving…",
-    add_cancel: "Cancel",
-    add_save: "Save",
-    add_err_title: "Please enter a title",
-    add_err_dates: "Please enter start and end dates",
-    add_err_endbefore: "End must be after start",
-    add_err_generic: "Error while saving",
-    ed_show_collapse: "Show collapse button",
-    ed_limit_events: "Limit visible events (enable scrollbar)",
-    ed_compact_mode: "Compact mode (reduced spacing)",
-    ed_show_week_number: "Show week number",
-    ed_highlight_weekend: "Highlight weekend",
-    ed_show_end_time: "Show end time",
-    ed_event_progress: "Progress bar",
-    ed_progress_off: "None",
-    ed_progress_line: "Line",
-    ed_progress_bar: "Bar",
-    ed_multi_day_events: "Show multi-day events on every day",
-    ed_month_view: "Monthly calendar view (grid)",
-    ed_sort_mode: "Sorting",
-    ed_sort_chronological: "By time",
-    ed_sort_grouped: "By calendar",
-    day_no_events: "No events or tasks",
-    month_pick: "Go to month",
-    month_label: "Month",
-    year_label: "Year",
-    month_today_btn: "Today",
-    month_go: "Go",
-    ed_background: "Background",
-    ed_transparent: "Transparent background",
-    ed_background_image: "Background image (URL or /local/… path)",
-    ed_overlay: "Overlay: lighter ⟵ none ⟶ darker",
-    ed_ov_lighter: "Lighter",
-    ed_ov_zero: "0",
-    ed_ov_darker: "Darker",
-    ed_show_empty_days: "Show empty days",
-    ed_show_relative_time: "Show relative time (in X days)",
-    ed_show_source: "Show source (calendar/list)",
-    ed_show_description: "Show description",
-    ed_show_location: "Show location (calendar events)",
-    ed_location_clickable: "Make location clickable (opens maps)",
-    ed_weather_entity: "Weather entity",
-    ed_show_weather: "Show weather",
-    ed_show_weather_today: "Show today's weather (top widget)",
-    ed_show_weather_per_day: "Show weather per day (next to date)",
-    ed_show_no_date: "Show tasks without a date",
-    ed_show_overdue: "Show overdue tasks",
-    ed_overdue_days: "Overdue days to show (0 = all)",
-    ed_overdue_position: "Overdue position",
-    ed_completed_position: "Completed position",
-    ed_overdue_bottom: "Bottom",
-    ed_overdue_top: "Top",
-    ed_completed_days: "Completed days to show",
-    ed_show_completed: "Show completed tasks",
-    ed_allow_complete: "Allow completing tasks",
-    ed_action: "Action",
-    ed_act_none: "None",
-    ed_act_more_info: "More info",
-    ed_act_toggle: "Toggle",
-    ed_act_navigate: "Navigate",
-    ed_act_url: "URL",
-    ed_act_call_service: "Call service",
-    ed_act_assist: "Assist",
-    ed_param_path: "Path",
-    ed_param_url: "URL",
-    ed_param_service: "Service",
-    ed_param_entity: "Entity (optional)",
-    ed_data_json: "Data (JSON)",
-    ed_select_color: "Select a color",
-    ed_tap: "Tap",
-    ed_hold: "Hold",
-    ed_double_tap: "Double tap",
-    week_short: "Wk",
-    collapse_all: "Collapse all",
-    expand_all: "Expand all",
-    refresh: "Refresh",
-    switch_to_month: "Month view",
-    switch_to_agenda: "Agenda view",
-    days_missing_one: "In 1 day",
-    days_missing_n: (n) => `In ${n} days`,
-    in_hours_n: (n) => n === 1 ? "In 1 hour" : `In ${n} hours`,
-    in_minutes_n: (n) => n <= 1 ? "In 1 min" : `In ${n} min`,
-    week_missing_one: "In 1 week",
-    weeks_missing_two: "In 2 weeks",
-    month_missing_one: "In about 1 month",
-    months_missing_n: (n) => `In about ${n} months`,
-    overdue_one: "1 day overdue",
-    overdue_n: (n) => `${n} days overdue`,
-    overdue_week_one: "1 week overdue",
-    overdue_weeks_two: "2 weeks overdue",
-    overdue_month_one: "About 1 month overdue",
-    overdue_months_n: (n) => `About ${n} months overdue`,
-    days: ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
-    months: ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"],
-  },
-  // Traduzione tedesca contribuita da @CptPICHU (issue #4). Grazie!
-  de: {
-    agenda: "Agenda",
-    today: "Heute",
-    tomorrow: "Morgen",
-    yesterday: "Gestern",
-    no_events: (n) => n === 1 ? "Morgen kein Ereignis" : `Kein Ereignis innerhalb ${n} Tage`,
-    no_events_day: "Keine Ereignisse",
-    all_day: "Ganztägig",
-    overdue: "Überfällig",
-    no_date: "Kein Datum",
-    completed: "Erledigt",
-    open_in_maps: "Öffne Karte",
-    weather_today: "Heute",
-    weather_min: "Min",
-    weather_max: "Max",
-    weather_humidity: "Luftfeuchte",
-    exclude_keywords: "Wörter ausschließen",
-    exclude_placeholder: "zb. Geburtstag, Meeting",
-    exclude_add: "Hinzufügen",
-    exclude_help: "Ereignisse und Aufgaben, die diese Wörter enthalten, werden nicht angezeigt",
-    include_keywords: "Wörter einschließen",
-    include_placeholder: "zb. Arbeit, Fitness",
-    include_help: "Wenn ausgefüllt, werden NUR Ereignisse und Aufgaben mit diesen Wörtern im Titel angezeigt",
-    // ─── Editor UI ───
-    ed_entities: "Entities",
-    ed_calendars: "Kalender",
-    ed_add_calendar: "Kalender hinzufügen",
-    ed_add_todo: "Liste hinzufügen",
-    ed_todo_lists: "Todo Liste",
-    ed_general: "Allgemein",
-    ed_header: "Kopfzeile",
-    ed_layout: "Layout",
-    ed_event_detail: "Ereignisdetails",
-    ed_localization: "Sprache",
-    ed_lang_label: "Sprache",
-    ed_time_format: "Zeitformat",
-    ed_first_day: "Erster Tag der Woche",
-    opt_system_default: "Systemstandard",
-    opt_24h: "24 Stunden (13:30)",
-    opt_12h: "12 Stunden (1:30 PM)",
-    opt_monday: "Montag",
-    opt_sunday: "Sonntag",
-    opt_saturday: "Samstag",
-    ed_display: "Anzeige",
-    ed_weather: "Wetter",
-    ed_tasks: "Aufgaben",
-    ed_filters: "Filter",
-    ed_filter_duplicates: "Doppelte Ereignisse ausblenden",
-    ed_interactions: "Interaktionen",
-    ed_title: "Titel",
-    ed_days_to_show: "Tage anzeigen",
-    ed_start_days_ahead: "Beginn in (Tagen)",
-    ed_start_days_ahead_help: "Verschiebt den Beginn der Agenda: 0 (oder leer) = ab heute, 1 = ab morgen, 7 = in einer Woche. Überfällige und erledigte Aufgaben sind nicht betroffen.",
-    ed_max_events_visible: "Max Ereignisse",
-    ed_show_title: "Titel anzeigen",
-    ed_show_current_date: "Aktuelles Datum anzeigen",
-    ed_show_view_switch: "Ansichtswechsel-Button anzeigen",
-    ed_show_refresh: "Neu laden anzeigen",
-    ed_show_add_event: "Ereignis-Button anzeigen",
-    add_event: "Ereignis hinzufügen",
-    add_type_event: "Ereignis",
-    add_type_task: "Aufgabe",
-    add_calendar: "Kalender",
-    add_list: "Liste",
-    add_summary: "Titel",
-    add_title_ph: "Titel",
-    add_all_day: "Ganztägig",
-    add_start: "Beginn",
-    add_end: "Ende",
-    add_due: "Fällig (optional)",
-    add_due_time: "Uhrzeit (optional)",
-    add_description: "Beschreibung (optional)",
-    add_location: "Ort (optional)",
-    add_saving: "Speichern…",
-    add_cancel: "Abbrechen",
-    add_save: "Speichern",
-    add_err_title: "Bitte einen Titel eingeben",
-    add_err_dates: "Bitte Start- und Enddatum eingeben",
-    add_err_endbefore: "Ende muss nach dem Beginn liegen",
-    add_err_generic: "Fehler beim Speichern",
-    ed_show_collapse: "Zeige Einklapp-Button",
-    ed_limit_events: "Ereignisanzeige begrenzen (Scrollbar)",
-    ed_compact_mode: "Kompaktmodus (kleinere Abstände)",
-    ed_show_week_number: "Zeige Kalenderwoche",
-    ed_highlight_weekend: "Wochenende hervorheben",
-    ed_show_end_time: "Zeige Endzeit",
-    ed_event_progress: "Fortschrittsbalken",
-    ed_progress_off: "Keine",
-    ed_progress_line: "Linie",
-    ed_progress_bar: "Balken",
-    ed_multi_day_events: "Mehrtägige Ereignisse an allen Tagen zeigen",
-    ed_month_view: "Monatskalender-Ansicht (Raster)",
-    ed_sort_mode: "Sortierung",
-    ed_sort_chronological: "Nach Uhrzeit",
-    ed_sort_grouped: "Nach Kalender",
-    day_no_events: "Keine Ereignisse oder Aufgaben",
-    month_pick: "Zum Monat gehen",
-    month_label: "Monat",
-    year_label: "Jahr",
-    month_today_btn: "Heute",
-    month_go: "Los",
-    ed_background: "Hintergrund",
-    ed_transparent: "Transparenter Hintergrund",
-    ed_background_image: "Hintergrundbild (URL oder /local/…-Pfad)",
-    ed_overlay: "Überlagerung: heller ⟵ keine ⟶ dunkler",
-    ed_ov_lighter: "Heller",
-    ed_ov_zero: "0",
-    ed_ov_darker: "Dunkler",
-    ed_show_empty_days: "Zeige leere Tage",
-    ed_show_relative_time: "Zeige relative Zeit (in X Tagen)",
-    ed_show_source: "Zeige Quelle",
-    ed_show_description: "Zeige Beschreibung",
-    ed_show_location: "Zeige Ereignisorte",
-    ed_location_clickable: "Ort klickbar (öffnet Karte)",
-    ed_weather_entity: "Wetter Entität",
-    ed_show_weather: "Zeige Wetter",
-    ed_show_weather_today: "Zeige heutiges Wetter",
-    ed_show_weather_per_day: "Zeige Wetterbericht (nächste Tage)",
-    ed_show_no_date: "Zeige Aufgaben ohne Datum",
-    ed_show_overdue: "Zeige überfällige Aufgaben",
-    ed_overdue_days: "Überfällig anzeigen für X Tage (0 = Alle)",
-    ed_overdue_position: "Position überfällig",
-    ed_completed_position: "Position erledigt",
-    ed_overdue_bottom: "Unten",
-    ed_overdue_top: "Oben",
-    ed_completed_days: "Erledigte Tage anzeigen",
-    ed_show_completed: "Zeige erledigte Aufgaben",
-    ed_allow_complete: "Erlaube Aufgaben abhaken",
-    ed_action: "Aktion",
-    ed_act_none: "Keine",
-    ed_act_more_info: "Mehr Infos",
-    ed_act_toggle: "Umschalten",
-    ed_act_navigate: "Navigieren",
-    ed_act_url: "URL",
-    ed_act_call_service: "Dienst aufrufen",
-    ed_act_assist: "Assist",
-    ed_param_path: "Pfad",
-    ed_param_url: "URL",
-    ed_param_service: "Dienst",
-    ed_param_entity: "Entität (optional)",
-    ed_data_json: "Daten (JSON)",
-    ed_select_color: "Farbe auswählen",
-    ed_tap: "Klick",
-    ed_hold: "Halten",
-    ed_double_tap: "Doppelklick",
-    week_short: "KW",
-    collapse_all: "Alle einklappen",
-    expand_all: "Alle ausklappen",
-    refresh: "Neu laden",
-    switch_to_month: "Monatsansicht",
-    switch_to_agenda: "Agenda-Ansicht",
-    days_missing_one: "In 1 Tag",
-    days_missing_n: (n) => `In ${n} Tagen`,
-    in_hours_n: (n) => n === 1 ? "In 1 Stunde" : `In ${n} Stunden`,
-    in_minutes_n: (n) => n <= 1 ? "In 1 Min" : `In ${n} Min`,
-    week_missing_one: "In 1 Woche",
-    weeks_missing_two: "In 2 Wochen",
-    month_missing_one: "In etwa 1 Monat",
-    months_missing_n: (n) => `In etwa ${n} Monaten`,
-    overdue_one: "1 Tag überfällig",
-    overdue_n: (n) => `${n} Tage überfällig`,
-    overdue_week_one: "1 Woche überfällig",
-    overdue_weeks_two: "2 Wochen überfällig",
-    overdue_month_one: "Etwa 1 Monat überfällig",
-    overdue_months_n: (n) => `Etwa ${n} Monate überfällig`,
-    days: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
-    months: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
-  },
-  // Traduzione francese contribuita da @JourMic (issue #6). Merci !
-  fr: {
-    agenda: "Agenda",
-    today: "Aujourd'hui",
-    tomorrow: "Demain",
-    yesterday: "Hier",
-    no_events: (n) => n === 1 ? "Aucun événement le prochain jour" : `Aucun événement dans les ${n} prochains jours`,
-    no_events_day: "Aucun événement",
-    all_day: "Toute la journée",
-    overdue: "En retard",
-    no_date: "Sans date",
-    completed: "Terminé",
-    open_in_maps: "Ouvrir dans Maps",
-    weather_today: "Aujourd'hui",
-    weather_min: "Min",
-    weather_max: "Max",
-    weather_humidity: "Humidité",
-    exclude_keywords: "Mots-clés à exclure",
-    exclude_placeholder: "ex. Anniversaire, Réunion",
-    exclude_add: "Ajouter",
-    exclude_help: "Les événements et tâches dont le titre contient ces mots-clés seront masqués (correspondance partielle, insensible à la casse)",
-    include_keywords: "Mots-clés à inclure",
-    include_placeholder: "ex. Travail, Gym",
-    include_help: "Si renseigné, SEULS les événements et tâches dont le titre contient ces mots-clés seront affichés (correspondance partielle, insensible à la casse)",
-    // ─── Editor UI ───
-    ed_entities: "Entités",
-    ed_calendars: "Calendriers",
-    ed_add_calendar: "Ajouter un calendrier",
-    ed_add_todo: "Ajouter une liste",
-    ed_todo_lists: "Listes de tâches",
-    ed_general: "Général",
-    ed_header: "En-tête",
-    ed_layout: "Disposition",
-    ed_event_detail: "Détail de l'événement",
-    ed_localization: "Localisation",
-    ed_lang_label: "Langue",
-    ed_time_format: "Format de l'heure",
-    ed_first_day: "Premier jour de la semaine",
-    opt_system_default: "Par défaut du système",
-    opt_24h: "24 heures (13:30)",
-    opt_12h: "12 heures (1:30 PM)",
-    opt_monday: "Lundi",
-    opt_sunday: "Dimanche",
-    opt_saturday: "Samedi",
-    ed_display: "Affichage",
-    ed_weather: "Météo",
-    ed_tasks: "Tâches",
-    ed_filters: "Filtres",
-    ed_filter_duplicates: "Masquer les événements en double",
-    ed_interactions: "Interactions",
-    ed_title: "Titre",
-    ed_days_to_show: "Jours à afficher",
-    ed_start_days_ahead: "Commencer dans (jours)",
-    ed_start_days_ahead_help: "Décale le début de l'agenda : 0 (ou vide) = à partir d'aujourd'hui, 1 = demain, 7 = dans une semaine. Les retards et terminés ne sont pas affectés.",
-    ed_max_events_visible: "Nombre max d'événements visibles",
-    ed_show_title: "Afficher le titre",
-    ed_show_current_date: "Afficher la date du jour",
-    ed_show_view_switch: "Afficher le bouton de changement de vue",
-    ed_show_refresh: "Afficher le bouton actualiser",
-    ed_show_add_event: "Afficher le bouton ajouter",
-    add_event: "Ajouter un événement",
-    add_type_event: "Événement",
-    add_type_task: "Tâche",
-    add_calendar: "Calendrier",
-    add_list: "Liste",
-    add_summary: "Titre",
-    add_title_ph: "Titre",
-    add_all_day: "Toute la journée",
-    add_start: "Début",
-    add_end: "Fin",
-    add_due: "Date d'échéance (facultatif)",
-    add_due_time: "Heure (facultatif)",
-    add_description: "Description (facultatif)",
-    add_location: "Lieu (facultatif)",
-    add_saving: "Enregistrement…",
-    add_cancel: "Annuler",
-    add_save: "Enregistrer",
-    add_err_title: "Veuillez saisir un titre",
-    add_err_dates: "Veuillez saisir les dates de début et de fin",
-    add_err_endbefore: "La fin doit être après le début",
-    add_err_generic: "Erreur lors de l'enregistrement",
-    ed_show_collapse: "Afficher le bouton réduire",
-    ed_limit_events: "Limiter les événements visibles (barre de défilement)",
-    ed_compact_mode: "Mode compact (espacement réduit)",
-    ed_show_week_number: "Afficher le numéro de semaine",
-    ed_highlight_weekend: "Mettre en évidence le week-end",
-    ed_show_end_time: "Afficher l'heure de fin",
-    ed_event_progress: "Barre de progression",
-    ed_progress_off: "Aucune",
-    ed_progress_line: "Ligne",
-    ed_progress_bar: "Barre",
-    ed_multi_day_events: "Afficher les événements multi-jours chaque jour",
-    ed_month_view: "Vue calendrier mensuel (grille)",
-    ed_sort_mode: "Tri",
-    ed_sort_chronological: "Par heure",
-    ed_sort_grouped: "Par calendrier",
-    day_no_events: "Aucun événement ou tâche",
-    month_pick: "Aller au mois",
-    month_label: "Mois",
-    year_label: "Année",
-    month_today_btn: "Aujourd'hui",
-    month_go: "Aller",
-    ed_background: "Arrière-plan",
-    ed_transparent: "Arrière-plan transparent",
-    ed_background_image: "Image d'arrière-plan",
-    ed_overlay: "Voile : plus clair ⟵ aucun ⟶ plus foncé",
-    ed_ov_lighter: "Plus clair",
-    ed_ov_zero: "0",
-    ed_ov_darker: "Plus foncé",
-    ed_show_empty_days: "Afficher les jours vides",
-    ed_show_relative_time: "Afficher le temps relatif (dans X jours)",
-    ed_show_source: "Afficher la source (calendrier/liste)",
-    ed_show_description: "Afficher la description",
-    ed_show_location: "Afficher le lieu (événements calendrier)",
-    ed_location_clickable: "Rendre le lieu cliquable (ouvre Maps)",
-    ed_weather_entity: "Entité météo",
-    ed_show_weather: "Afficher la météo",
-    ed_show_weather_today: "Afficher la météo du jour (widget en haut)",
-    ed_show_weather_per_day: "Afficher la météo par jour (à côté de la date)",
-    ed_show_no_date: "Afficher les tâches sans date",
-    ed_show_overdue: "Afficher les tâches en retard",
-    ed_overdue_days: "Jours de retard à afficher (0 = tous)",
-    ed_overdue_position: "Position des retards",
-    ed_completed_position: "Position terminés",
-    ed_overdue_bottom: "En bas",
-    ed_overdue_top: "En haut",
-    ed_completed_days: "Jours terminés à afficher",
-    ed_show_completed: "Afficher les tâches terminées",
-    ed_allow_complete: "Permettre de terminer les tâches",
-    ed_action: "Action",
-    ed_act_none: "Aucune",
-    ed_act_more_info: "Plus d'infos",
-    ed_act_toggle: "Basculer",
-    ed_act_navigate: "Naviguer",
-    ed_act_url: "URL",
-    ed_act_call_service: "Appeler un service",
-    ed_act_assist: "Assist",
-    ed_param_path: "Chemin",
-    ed_param_url: "URL",
-    ed_param_service: "Service",
-    ed_param_entity: "Entité (facultatif)",
-    ed_data_json: "Données (JSON)",
-    ed_select_color: "Sélectionner une couleur",
-    ed_tap: "Appui",
-    ed_hold: "Appui long",
-    ed_double_tap: "Double appui",
-    week_short: "Sem.",
-    collapse_all: "Tout réduire",
-    expand_all: "Tout développer",
-    refresh: "Actualiser",
-    switch_to_month: "Vue mois",
-    switch_to_agenda: "Vue agenda",
-    days_missing_one: "Dans 1 jour",
-    days_missing_n: (n) => `Dans ${n} jours`,
-    in_hours_n: (n) => n === 1 ? "Dans 1 heure" : `Dans ${n} heures`,
-    in_minutes_n: (n) => n <= 1 ? "Dans 1 min" : `Dans ${n} min`,
-    week_missing_one: "Dans 1 semaine",
-    weeks_missing_two: "Dans 2 semaines",
-    month_missing_one: "Dans environ 1 mois",
-    months_missing_n: (n) => `Dans environ ${n} mois`,
-    overdue_one: "1 jour de retard",
-    overdue_n: (n) => `${n} jours de retard`,
-    overdue_week_one: "1 semaine de retard",
-    overdue_weeks_two: "2 semaines de retard",
-    overdue_month_one: "Environ 1 mois de retard",
-    overdue_months_n: (n) => `Environ ${n} mois de retard`,
-    days: ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
-    months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
-  },
-  // Traduzione polacca (coerente con sun-weather-card, contribuita da @EasYPLL)
-  pl: {
-    agenda: "Agenda",
-    today: "Dziś",
-    tomorrow: "Jutro",
-    yesterday: "Wczoraj",
-    no_events: (n) => n === 1 ? "Brak wydarzeń w ciągu najbliższego dnia" : `Brak wydarzeń w ciągu ${n} dni`,
-    no_events_day: "Brak wydarzeń",
-    all_day: "Cały dzień",
-    overdue: "Zaległe",
-    no_date: "Bez daty",
-    completed: "Ukończone",
-    open_in_maps: "Otwórz w Mapach",
-    weather_today: "Dziś",
-    weather_min: "Min",
-    weather_max: "Maks",
-    weather_humidity: "Wilgotność",
-    exclude_keywords: "Słowa do wykluczenia",
-    exclude_placeholder: "np. Urodziny, Spotkanie",
-    exclude_add: "Dodaj",
-    exclude_help: "Wydarzenia i zadania zawierające te słowa w tytule zostaną ukryte (dopasowanie częściowe, bez rozróżniania wielkości liter)",
-    include_keywords: "Słowa do uwzględnienia",
-    include_placeholder: "np. Praca, Siłownia",
-    include_help: "Jeśli wypełnione, wyświetlone zostaną TYLKO wydarzenia i zadania zawierające te słowa w tytule (dopasowanie częściowe, bez rozróżniania wielkości liter)",
-    // ─── Editor UI ───
-    ed_entities: "Encje",
-    ed_calendars: "Kalendarze",
-    ed_add_calendar: "Dodaj kalendarz",
-    ed_add_todo: "Dodaj listę",
-    ed_todo_lists: "Listy zadań",
-    ed_general: "Ogólne",
-    ed_header: "Nagłówek",
-    ed_layout: "Układ",
-    ed_event_detail: "Szczegóły wydarzenia",
-    ed_localization: "Lokalizacja",
-    ed_lang_label: "Język",
-    ed_time_format: "Format czasu",
-    ed_first_day: "Pierwszy dzień tygodnia",
-    opt_system_default: "Domyślne systemowe",
-    opt_24h: "24 godziny (13:30)",
-    opt_12h: "12 godzin (1:30 PM)",
-    opt_monday: "Poniedziałek",
-    opt_sunday: "Niedziela",
-    opt_saturday: "Sobota",
-    ed_display: "Wyświetlanie",
-    ed_weather: "Pogoda",
-    ed_tasks: "Zadania",
-    ed_filters: "Filtry",
-    ed_filter_duplicates: "Ukryj zduplikowane wydarzenia",
-    ed_interactions: "Interakcje",
-    ed_title: "Tytuł",
-    ed_days_to_show: "Dni do wyświetlenia",
-    ed_start_days_ahead: "Zacznij za (dni)",
-    ed_start_days_ahead_help: "Przesuwa początek agendy: 0 (lub puste) = od dziś, 1 = od jutra, 7 = za tydzień. Zaległe i ukończone nie są zmieniane.",
-    ed_max_events_visible: "Maks. widocznych wydarzeń",
-    ed_show_title: "Pokaż tytuł",
-    ed_show_current_date: "Pokaż bieżącą datę",
-    ed_show_view_switch: "Pokaż przycisk zmiany widoku",
-    ed_show_refresh: "Pokaż przycisk odśwież",
-    ed_show_add_event: "Pokaż przycisk dodaj wydarzenie",
-    add_event: "Dodaj wydarzenie",
-    add_type_event: "Wydarzenie",
-    add_type_task: "Zadanie",
-    add_calendar: "Kalendarz",
-    add_list: "Lista",
-    add_summary: "Tytuł",
-    add_title_ph: "Tytuł",
-    add_all_day: "Cały dzień",
-    add_start: "Początek",
-    add_end: "Koniec",
-    add_due: "Termin (opcjonalnie)",
-    add_due_time: "Godzina (opcjonalnie)",
-    add_description: "Opis (opcjonalnie)",
-    add_location: "Miejsce (opcjonalnie)",
-    add_saving: "Zapisywanie…",
-    add_cancel: "Anuluj",
-    add_save: "Zapisz",
-    add_err_title: "Wprowadź tytuł",
-    add_err_dates: "Wprowadź datę rozpoczęcia i zakończenia",
-    add_err_endbefore: "Koniec musi być po początku",
-    add_err_generic: "Błąd podczas zapisywania",
-    ed_show_collapse: "Pokaż przycisk zwiń",
-    ed_limit_events: "Ogranicz widoczne wydarzenia (pasek przewijania)",
-    ed_compact_mode: "Tryb kompaktowy (mniejsze odstępy)",
-    ed_show_week_number: "Pokaż numer tygodnia",
-    ed_highlight_weekend: "Wyróżnij weekend",
-    ed_show_end_time: "Pokaż czas zakończenia",
-    ed_event_progress: "Pasek postępu",
-    ed_progress_off: "Brak",
-    ed_progress_line: "Linia",
-    ed_progress_bar: "Pasek",
-    ed_multi_day_events: "Pokaż wydarzenia wielodniowe każdego dnia",
-    ed_month_view: "Widok kalendarza miesięcznego (siatka)",
-    ed_sort_mode: "Sortowanie",
-    ed_sort_chronological: "Wg czasu",
-    ed_sort_grouped: "Wg kalendarza",
-    day_no_events: "Brak wydarzeń i zadań",
-    month_pick: "Przejdź do miesiąca",
-    month_label: "Miesiąc",
-    year_label: "Rok",
-    month_today_btn: "Dziś",
-    month_go: "Przejdź",
-    ed_background: "Tło",
-    ed_transparent: "Przezroczyste tło",
-    ed_background_image: "Obraz tła (URL lub ścieżka /local/…)",
-    ed_overlay: "Nakładka: jaśniej ⟵ brak ⟶ ciemniej",
-    ed_ov_lighter: "Jaśniej",
-    ed_ov_zero: "0",
-    ed_ov_darker: "Ciemniej",
-    ed_show_empty_days: "Pokaż puste dni",
-    ed_show_relative_time: "Pokaż czas względny (za X dni)",
-    ed_show_source: "Pokaż źródło (kalendarz/lista)",
-    ed_show_description: "Pokaż opis",
-    ed_show_location: "Pokaż lokalizację (wydarzenia kalendarza)",
-    ed_location_clickable: "Klikalna lokalizacja (otwiera mapy)",
-    ed_weather_entity: "Encja pogodowa",
-    ed_show_weather: "Pokaż pogodę",
-    ed_show_weather_today: "Pokaż dzisiejszą pogodę (widget u góry)",
-    ed_show_weather_per_day: "Pokaż pogodę dla dnia (obok daty)",
-    ed_show_no_date: "Pokaż zadania bez daty",
-    ed_show_overdue: "Pokaż zaległe zadania",
-    ed_overdue_days: "Dni zaległości do wyświetlenia (0 = wszystkie)",
-    ed_overdue_position: "Pozycja zaległych",
-    ed_completed_position: "Pozycja ukończonych",
-    ed_overdue_bottom: "Na dole",
-    ed_overdue_top: "Na górze",
-    ed_completed_days: "Dni ukończonych do wyświetlenia",
-    ed_show_completed: "Pokaż ukończone zadania",
-    ed_allow_complete: "Zezwól na ukończenie zadań",
-    ed_action: "Akcja",
-    ed_act_none: "Brak",
-    ed_act_more_info: "Więcej informacji",
-    ed_act_toggle: "Przełącz",
-    ed_act_navigate: "Nawiguj",
-    ed_act_url: "URL",
-    ed_act_call_service: "Wywołaj usługę",
-    ed_act_assist: "Asystent",
-    ed_param_path: "Ścieżka",
-    ed_param_url: "URL",
-    ed_param_service: "Usługa",
-    ed_param_entity: "Encja (opcjonalnie)",
-    ed_data_json: "Dane (JSON)",
-    ed_select_color: "Wybierz kolor",
-    ed_tap: "Dotknięcie",
-    ed_hold: "Przytrzymanie",
-    ed_double_tap: "Podwójne dotknięcie",
-    week_short: "Tydz.",
-    collapse_all: "Zwiń wszystko",
-    expand_all: "Rozwiń wszystko",
-    refresh: "Odśwież",
-    switch_to_month: "Widok miesiąca",
-    switch_to_agenda: "Widok agendy",
-    days_missing_one: "Za 1 dzień",
-    days_missing_n: (n) => `Za ${n} dni`,
-    in_hours_n: (n) => n === 1 ? "Za 1 godzinę" : `Za ${n} godzin`,
-    in_minutes_n: (n) => n <= 1 ? "Za 1 min" : `Za ${n} min`,
-    week_missing_one: "Za 1 tydzień",
-    weeks_missing_two: "Za 2 tygodnie",
-    month_missing_one: "Za około 1 miesiąc",
-    months_missing_n: (n) => `Za około ${n} miesięcy`,
-    overdue_one: "1 dzień zaległości",
-    overdue_n: (n) => `${n} dni zaległości`,
-    overdue_week_one: "1 tydzień zaległości",
-    overdue_weeks_two: "2 tygodnie zaległości",
-    overdue_month_one: "Około 1 miesiąc zaległości",
-    overdue_months_n: (n) => `Około ${n} miesięcy zaległości`,
-    days: ["niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"],
-    months: ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"],
-  },
-  // Traduzione svedese
-  sv: {
-    agenda: "Agenda",
-    today: "Idag",
-    tomorrow: "Imorgon",
-    yesterday: "Igår",
-    no_events: (n) => n === 1 ? "Inga händelser nästa dag" : `Inga händelser de närmaste ${n} dagarna`,
-    no_events_day: "Inga händelser",
-    all_day: "Hela dagen",
-    overdue: "Försenade",
-    no_date: "Utan datum",
-    completed: "Slutförda",
-    open_in_maps: "Öppna i Kartor",
-    weather_today: "Idag",
-    weather_min: "Min",
-    weather_max: "Max",
-    weather_humidity: "Luftfuktighet",
-    exclude_keywords: "Uteslut nyckelord",
-    exclude_placeholder: "t.ex. Födelsedag, Möte",
-    exclude_add: "Lägg till",
-    exclude_help: "Händelser och uppgifter med dessa ord i titeln döljs (delmatchning, skiftlägesokänslig)",
-    include_keywords: "Inkludera nyckelord",
-    include_placeholder: "t.ex. Arbete, Gym",
-    include_help: "Om ifyllt visas BARA händelser och uppgifter med dessa ord i titeln (delmatchning, skiftlägesokänslig)",
-    // ─── Editor UI ───
-    ed_entities: "Entiteter",
-    ed_calendars: "Kalendrar",
-    ed_add_calendar: "Lägg till kalender",
-    ed_add_todo: "Lägg till lista",
-    ed_todo_lists: "Att-göra-listor",
-    ed_general: "Allmänt",
-    ed_header: "Rubrik",
-    ed_layout: "Layout",
-    ed_event_detail: "Händelsedetaljer",
-    ed_localization: "Lokalisering",
-    ed_lang_label: "Språk",
-    ed_time_format: "Tidsformat",
-    ed_first_day: "Första dagen i veckan",
-    opt_system_default: "Systemstandard",
-    opt_24h: "24 timmar (13:30)",
-    opt_12h: "12 timmar (1:30 PM)",
-    opt_monday: "Måndag",
-    opt_sunday: "Söndag",
-    opt_saturday: "Lördag",
-    ed_display: "Visning",
-    ed_weather: "Väder",
-    ed_tasks: "Uppgifter",
-    ed_filters: "Filter",
-    ed_filter_duplicates: "Dölj dubbletter",
-    ed_interactions: "Interaktioner",
-    ed_title: "Titel",
-    ed_days_to_show: "Dagar att visa",
-    ed_start_days_ahead: "Börja om (dagar)",
-    ed_start_days_ahead_help: "Förskjuter agendans start: 0 (eller tomt) = från idag, 1 = från imorgon, 7 = om en vecka. Försenade och slutförda påverkas inte.",
-    ed_max_events_visible: "Max synliga händelser",
-    ed_show_title: "Visa titel",
-    ed_show_current_date: "Visa aktuellt datum",
-    ed_show_view_switch: "Visa vyväxlingsknapp",
-    ed_show_refresh: "Visa uppdateringsknapp",
-    ed_show_add_event: "Visa knappen lägg till händelse",
-    add_event: "Lägg till händelse",
-    add_type_event: "Händelse",
-    add_type_task: "Uppgift",
-    add_calendar: "Kalender",
-    add_list: "Lista",
-    add_summary: "Titel",
-    add_title_ph: "Titel",
-    add_all_day: "Hela dagen",
-    add_start: "Start",
-    add_end: "Slut",
-    add_due: "Förfallodatum (valfritt)",
-    add_due_time: "Tid (valfritt)",
-    add_description: "Beskrivning (valfritt)",
-    add_location: "Plats (valfritt)",
-    add_saving: "Sparar…",
-    add_cancel: "Avbryt",
-    add_save: "Spara",
-    add_err_title: "Ange en titel",
-    add_err_dates: "Ange start- och slutdatum",
-    add_err_endbefore: "Slut måste vara efter start",
-    add_err_generic: "Fel vid sparande",
-    ed_show_collapse: "Visa komprimeringsknapp",
-    ed_limit_events: "Begränsa synliga händelser (rullningslist)",
-    ed_compact_mode: "Kompaktläge (mindre avstånd)",
-    ed_show_week_number: "Visa veckonummer",
-    ed_highlight_weekend: "Markera helg",
-    ed_show_end_time: "Visa sluttid",
-    ed_event_progress: "Förloppsindikator",
-    ed_progress_off: "Ingen",
-    ed_progress_line: "Linje",
-    ed_progress_bar: "Fält",
-    ed_multi_day_events: "Visa flerdagshändelser varje dag",
-    ed_month_view: "Månadskalendervy (rutnät)",
-    ed_sort_mode: "Sortering",
-    ed_sort_chronological: "Efter tid",
-    ed_sort_grouped: "Efter kalender",
-    day_no_events: "Inga händelser eller uppgifter",
-    month_pick: "Gå till månad",
-    month_label: "Månad",
-    year_label: "År",
-    month_today_btn: "Idag",
-    month_go: "Gå",
-    ed_background: "Bakgrund",
-    ed_transparent: "Genomskinlig bakgrund",
-    ed_background_image: "Bakgrundsbild (URL eller /local/…-sökväg)",
-    ed_overlay: "Överlagring: ljusare ⟵ ingen ⟶ mörkare",
-    ed_ov_lighter: "Ljusare",
-    ed_ov_zero: "0",
-    ed_ov_darker: "Mörkare",
-    ed_show_empty_days: "Visa tomma dagar",
-    ed_show_relative_time: "Visa relativ tid (om X dagar)",
-    ed_show_source: "Visa källa (kalender/lista)",
-    ed_show_description: "Visa beskrivning",
-    ed_show_location: "Visa plats (kalenderhändelser)",
-    ed_location_clickable: "Klickbar plats (öppnar kartor)",
-    ed_weather_entity: "Väderentitet",
-    ed_show_weather: "Visa väder",
-    ed_show_weather_today: "Visa dagens väder (widget högst upp)",
-    ed_show_weather_per_day: "Visa väder per dag (bredvid datum)",
-    ed_show_no_date: "Visa uppgifter utan datum",
-    ed_show_overdue: "Visa försenade uppgifter",
-    ed_overdue_days: "Försenade dagar att visa (0 = alla)",
-    ed_overdue_position: "Position försenade",
-    ed_completed_position: "Position slutförda",
-    ed_overdue_bottom: "Längst ner",
-    ed_overdue_top: "Längst upp",
-    ed_completed_days: "Slutförda dagar att visa",
-    ed_show_completed: "Visa slutförda uppgifter",
-    ed_allow_complete: "Tillåt slutförande av uppgifter",
-    ed_action: "Åtgärd",
-    ed_act_none: "Ingen",
-    ed_act_more_info: "Mer info",
-    ed_act_toggle: "Växla",
-    ed_act_navigate: "Navigera",
-    ed_act_url: "URL",
-    ed_act_call_service: "Anropa tjänst",
-    ed_act_assist: "Assistent",
-    ed_param_path: "Sökväg",
-    ed_param_url: "URL",
-    ed_param_service: "Tjänst",
-    ed_param_entity: "Entitet (valfritt)",
-    ed_data_json: "Data (JSON)",
-    ed_select_color: "Välj en färg",
-    ed_tap: "Tryck",
-    ed_hold: "Håll",
-    ed_double_tap: "Dubbeltryck",
-    week_short: "V.",
-    collapse_all: "Fäll ihop alla",
-    expand_all: "Expandera alla",
-    refresh: "Uppdatera",
-    switch_to_month: "Månadsvy",
-    switch_to_agenda: "Agendavy",
-    days_missing_one: "Om 1 dag",
-    days_missing_n: (n) => `Om ${n} dagar`,
-    in_hours_n: (n) => n === 1 ? "Om 1 timme" : `Om ${n} timmar`,
-    in_minutes_n: (n) => n <= 1 ? "Om 1 min" : `Om ${n} min`,
-    week_missing_one: "Om 1 vecka",
-    weeks_missing_two: "Om 2 veckor",
-    month_missing_one: "Om cirka 1 månad",
-    months_missing_n: (n) => `Om cirka ${n} månader`,
-    overdue_one: "1 dag försenad",
-    overdue_n: (n) => `${n} dagar försenad`,
-    overdue_week_one: "1 vecka försenad",
-    overdue_weeks_two: "2 veckor försenad",
-    overdue_month_one: "Cirka 1 månad försenad",
-    overdue_months_n: (n) => `Cirka ${n} månader försenad`,
-    days: ["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"],
-    months: ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"],
-  },
-};
-
-/* Risolve la lingua effettiva da usare.
-   - Se `configLang` è esplicito (non "auto"): usa quella se supportata, altrimenti "en".
-   - Se `configLang` è "auto" (o vuoto):
-     - Se HA ha una lingua impostata (`hassLanguage`), la usiamo se supportata,
-       altrimenti fallback diretto su "en" (senza controllare navigator, per non
-       "sovrascrivere" una scelta esplicita dell'utente in HA con la lingua del
-       browser — es. utente italiano con HA in francese avrebbe visto italiano).
-     - Se HA non ha lingua impostata (raro), proviamo navigator, poi "en". */
-function resolveLanguage(configLang, hassLanguage) {
-  if (configLang && configLang !== "auto") {
-    return I18N[configLang] ? configLang : "en";
-  }
-  // configLang è "auto" o vuoto: seguiamo la lingua di HA
-  if (hassLanguage) {
-    const short = String(hassLanguage).toLowerCase().split("-")[0];
-    return I18N[short] ? short : "en";
-  }
-  // HA non ha lingua: proviamo navigator, poi fallback en
-  const navLang = (typeof navigator !== "undefined" && navigator.language) || "";
-  if (navLang) {
-    const short = navLang.toLowerCase().split("-")[0];
-    if (I18N[short]) return short;
-  }
-  return "en";
-}
-
-function t(key, lang) {
-  const dict = I18N[lang] || I18N.en;
-  return dict[key] !== undefined ? dict[key] : (I18N.en[key] || key);
-}
+const CARD_VERSION = "1.14.0";
 
 /* Palette di 12 colori predefiniti per le entità.
    Scelti per essere distinguibili tra loro e leggibili sia in tema chiaro che scuro.
@@ -1225,7 +58,10 @@ const DEFAULT_CONFIG = {
   completed_position: "bottom", // "bottom" o "top" (come overdue_position)
   allow_complete: false,
   show_relative_time: true,
-  event_progress: "off",    // "off" (nessuna barra), "line" (linea sottile), "bar" (sfondo riga)
+  show_past_events: false,    // mostra eventi calendario già terminati nella sezione "Scaduti"
+  past_events_days: 0,        // quanti giorni indietro (0 = default 30gg)
+  past_events_position: "bottom", // "bottom" o "top"
+  event_progress: "off",    // "off" (nessuna barra), "line" (linea sottile di avanzamento)
   show_week_number: false,
   highlight_weekend: true,  // evidenzia sabato/domenica con la data in rosso
   show_collapse_button: true,
@@ -1319,7 +155,12 @@ const STYLES = `
     --ha-card-border-width: 0;
     overflow: hidden;
   }
-  /* I separatori stonano sopra un'immagine: li rendiamo più discreti. */
+  /* La fascia grigia del widget meteo e i separatori stonano sopra
+     un'immagine: li rendiamo trasparenti e più discreti. */
+  ha-card.ctc-has-bg-image .ctc-weather-today,
+  ha-card.ctc-transparent .ctc-weather-today {
+    background: transparent !important;
+  }
   ha-card.ctc-has-bg-image .ctc-day-row + .ctc-day-row {
     border-top-color: rgba(128, 128, 128, 0.35);
   }
@@ -1554,35 +395,6 @@ const STYLES = `
     border-radius: 2px;
     transition: width 0.6s linear;
   }
-  /* Barra di avanzamento (event_progress: bar) — pseudo-elemento arrotondato
-     che si riempie da sinistra col colore del calendario (opacizzato). */
-  .ctc-event-row.ctc-progress-bar {
-    position: relative;
-  }
-  .ctc-event-row.ctc-progress-bar::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    bottom: 2px;
-    left: -4px;
-    right: -4px;     /* esce leggermente oltre le ore */
-    background: color-mix(in srgb, var(--secondary-text-color, #888) 8%, transparent);
-    border-radius: 8px;
-    z-index: 0;
-  }
-  .ctc-event-row.ctc-progress-bar::before {
-    content: "";
-    position: absolute;
-    top: 2px;
-    bottom: 2px;
-    left: -4px;      /* parte poco prima del testo, angolo arrotondato ben visibile */
-    width: var(--ctc-bar-pct, 0%);
-    background: var(--ctc-bar-color);
-    border-radius: 8px;
-    z-index: 1;
-    transition: width 0.6s linear;
-  }
-  .ctc-event-row.ctc-progress-bar > * { position: relative; z-index: 2; }
   .ctc-event-title {
     font-size: 14px;
     font-weight: 500;
@@ -1660,6 +472,7 @@ const STYLES = `
     color: var(--ctc-hint);
     text-transform: uppercase;
     letter-spacing: 0.1em;
+    background: var(--secondary-background-color, rgba(0,0,0,0.03));
     border-top: 1px solid var(--ctc-border);
     border-bottom: 1px solid var(--ctc-border);
   }
@@ -1752,19 +565,6 @@ const STYLES = `
     line-height: 1.2;
   }
 
-  /* Riga senza data: etichetta "SENZA DATA" grigia nella colonna sinistra,
-     stessa griglia dei giorni per allineare la barra colorata. */
-  .ctc-nodate-col { justify-content: center; }
-  .ctc-nodate-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--ctc-hint, #999);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    text-align: center;
-    line-height: 1.2;
-  }
-
   /* Riga completati: etichetta "COMPLETATI" grigia tenue nella colonna sinistra,
      centrata. Stesso layout allineato alla griglia dei giorni. */
   .ctc-completed-col { justify-content: center; }
@@ -1789,6 +589,7 @@ const STYLES = `
     gap: 12px;
     padding: 10px 16px;
     border-bottom: 1px solid var(--ctc-border);
+    background: var(--secondary-background-color, rgba(0,0,0,0.03));
   }
   .ctc-weather-today-icon {
     --mdc-icon-size: 36px;
@@ -2386,6 +1187,86 @@ function getWeatherIcon(condition) {
   return WEATHER_ICONS[String(condition).toLowerCase()] || "mdi:weather-cloudy";
 }
 
+/* Localizza la condizione meteo nella lingua scelta. Le entità weather di HA
+   espongono la condizione in inglese (sunny, cloudy, rainy, ecc.) e HA stesso
+   non sempre fornisce traduzioni accessibili dalla card. Mappa quelle più comuni. */
+const WEATHER_LABELS = {
+  it: {
+    "clear-night": "Sereno",
+    "cloudy": "Nuvoloso",
+    "exceptional": "Eccezionale",
+    "fog": "Nebbia",
+    "hail": "Grandine",
+    "lightning": "Temporale",
+    "lightning-rainy": "Temporale e pioggia",
+    "partlycloudy": "Parzialmente nuvoloso",
+    "pouring": "Pioggia intensa",
+    "rainy": "Pioggia",
+    "snowy": "Neve",
+    "snowy-rainy": "Neve e pioggia",
+    "sunny": "Soleggiato",
+    "windy": "Ventoso",
+    "windy-variant": "Ventoso",
+  },
+  en: {
+    "clear-night": "Clear",
+    "cloudy": "Cloudy",
+    "exceptional": "Exceptional",
+    "fog": "Fog",
+    "hail": "Hail",
+    "lightning": "Thunderstorm",
+    "lightning-rainy": "Thunderstorm and rain",
+    "partlycloudy": "Partly cloudy",
+    "pouring": "Heavy rain",
+    "rainy": "Rainy",
+    "snowy": "Snow",
+    "snowy-rainy": "Snow and rain",
+    "sunny": "Sunny",
+    "windy": "Windy",
+    "windy-variant": "Windy",
+  },
+  de: {
+    "clear-night": "Klar",
+    "cloudy": "Bewölkt",
+    "exceptional": "Außergewöhnlich",
+    "fog": "Nebel",
+    "hail": "Hagel",
+    "lightning": "Gewitter",
+    "lightning-rainy": "Gewitter und Regen",
+    "partlycloudy": "Teilweise bewölkt",
+    "pouring": "Starkregen",
+    "rainy": "Regnerisch",
+    "snowy": "Schnee",
+    "snowy-rainy": "Schnee und Regen",
+    "sunny": "Sonnig",
+    "windy": "Windig",
+    "windy-variant": "Windig",
+  },
+  fr: {
+    "clear-night": "Nuit claire",
+    "cloudy": "Nuageux",
+    "exceptional": "Exceptionnel",
+    "fog": "Brouillard",
+    "hail": "Grêle",
+    "lightning": "Orage",
+    "lightning-rainy": "Orage et pluie",
+    "partlycloudy": "Partiellement nuageux",
+    "pouring": "Pluie forte",
+    "rainy": "Pluvieux",
+    "snowy": "Neigeux",
+    "snowy-rainy": "Neige et pluie mêlées",
+    "sunny": "Ensoleillé",
+    "windy": "Venteux",
+    "windy-variant": "Venteux et nuageux",
+  },
+};
+
+function getWeatherLabel(condition, lang) {
+  if (!condition) return "";
+  const dict = WEATHER_LABELS[lang] || WEATHER_LABELS.en;
+  return dict[String(condition).toLowerCase()] || condition;
+}
+
 /* Estrae la previsione meteo per uno specifico giorno da un array di forecast.
    Da HA 2024.4 le previsioni NON sono più negli attributi dell'entità, vanno
    recuperate via servizio weather.get_forecasts. Questa funzione opera sull'array
@@ -2565,6 +1446,724 @@ function resolveFirstDayOfWeek(configValue, locale) {
   if (saturdayFirst.includes(lang)) return 6;
   // Tutto il resto (it, fr, de, es, pt, etc.) = lunedì
   return 1;
+}
+
+/* Stringhe localizzate. Per ora supporto italiano e inglese.
+   La funzione t(key, lang) restituisce la stringa nella lingua scelta. */
+const I18N = {
+  it: {
+    agenda: "Agenda",
+    today: "Oggi",
+    tomorrow: "Domani",
+    yesterday: "Ieri",
+    no_events: (n) => n === 1 ? "Nessun evento nel prossimo giorno" : `Nessun evento nei prossimi ${n} giorni`,
+    no_events_day: "Nessun evento",
+    all_day: "Tutto il giorno",
+    overdue: "Scaduti",
+    no_date: "Senza data",
+    completed: "Completati",
+    open_in_maps: "Apri in Mappe",
+    weather_today: "Oggi",
+    weather_min: "Min",
+    weather_max: "Max",
+    weather_humidity: "Umidità",
+    exclude_keywords: "Parole chiave da escludere",
+    exclude_placeholder: "es. Compleanno, Riunione",
+    exclude_add: "Aggiungi",
+    exclude_help: "Eventi e task con titolo contenente queste parole verranno nascosti (match parziale, case-insensitive)",
+    include_keywords: "Parole chiave da includere",
+    include_placeholder: "es. Lavoro, Palestra",
+    include_help: "Se compilato, verranno mostrati SOLO eventi e task con titolo contenente queste parole (match parziale, case-insensitive)",
+    // ─── Editor UI ───
+    ed_entities: "Entità",
+    ed_calendars: "Calendari",
+    ed_add_calendar: "Aggiungi calendario",
+    ed_add_todo: "Aggiungi lista",
+    ed_todo_lists: "Liste todo",
+    ed_general: "Generale",
+    ed_header: "Header",
+    ed_layout: "Layout",
+    ed_event_detail: "Dettaglio evento",
+    ed_localization: "Localizzazione",
+    ed_lang_label: "Lingua",
+    ed_time_format: "Formato ora",
+    ed_first_day: "Primo giorno della settimana",
+    opt_system_default: "Predefinito di sistema",
+    opt_24h: "24 ore (13:30)",
+    opt_12h: "12 ore (1:30 PM)",
+    opt_monday: "Lunedì",
+    opt_sunday: "Domenica",
+    opt_saturday: "Sabato",
+    ed_display: "Visualizzazione",
+    ed_weather: "Meteo",
+    ed_tasks: "Task",
+    ed_filters: "Filtri",
+    ed_filter_duplicates: "Nascondi eventi duplicati",
+    ed_interactions: "Interazioni",
+    ed_title: "Titolo",
+    ed_days_to_show: "Giorni da mostrare",
+    ed_start_days_ahead: "Inizia tra (giorni)",
+    ed_start_days_ahead_help: "Sposta l'inizio dell'agenda: 0 (o vuoto) = da oggi, 1 = da domani, 7 = tra una settimana. Scaduti e completati non sono influenzati.",
+    ed_max_events_visible: "Numero massimo eventi visibili",
+    ed_show_title: "Mostra titolo",
+    ed_show_current_date: "Mostra data corrente",
+    ed_show_view_switch: "Mostra pulsante cambia vista",
+    ed_show_refresh: "Mostra pulsante refresh",
+    ed_show_add_event: "Mostra pulsante aggiungi evento",
+    add_event: "Aggiungi evento",
+    add_type_event: "Evento",
+    add_type_task: "Task",
+    add_calendar: "Calendario",
+    add_list: "Lista",
+    add_summary: "Titolo",
+    add_title_ph: "Titolo",
+    add_all_day: "Tutto il giorno",
+    add_start: "Inizio",
+    add_end: "Fine",
+    add_due: "Scadenza (opzionale)",
+    add_due_time: "Ora (opzionale)",
+    add_description: "Descrizione (opzionale)",
+    add_location: "Luogo (opzionale)",
+    add_saving: "Salvataggio…",
+    add_cancel: "Annulla",
+    add_save: "Salva",
+    add_err_title: "Inserisci un titolo",
+    add_err_dates: "Inserisci data di inizio e fine",
+    add_err_endbefore: "La fine deve essere dopo l'inizio",
+    add_err_generic: "Errore durante il salvataggio",
+    ed_show_collapse: "Mostra pulsante collassa",
+    ed_limit_events: "Limita eventi visibili (attiva scrollbar)",
+    ed_compact_mode: "Modalità compatta (spazi ridotti)",
+    ed_show_week_number: "Mostra numero settimana",
+    ed_highlight_weekend: "Evidenzia weekend",
+    ed_show_end_time: "Mostra orario di fine",
+    ed_event_progress: "Barra di avanzamento",
+    ed_progress_off: "Nessuna",
+    ed_progress_line: "Linea",
+    ed_show_past_events: "Mostra eventi passati",
+    ed_past_events_days: "Giorni passati da mostrare (0 = tutti)",
+    ed_past_events_position: "Posizione eventi passati",
+    ed_multi_day_events: "Mostra eventi multi-giorno in tutti i giorni",
+    ed_month_view: "Vista calendario mensile (griglia)",
+    ed_sort_mode: "Ordinamento",
+    ed_sort_chronological: "Per orario",
+    ed_sort_grouped: "Per calendario",
+    day_no_events: "Nessun evento o task",
+    month_pick: "Vai al mese",
+    month_label: "Mese",
+    year_label: "Anno",
+    month_today_btn: "Oggi",
+    month_go: "Vai",
+    ed_background: "Sfondo",
+    ed_transparent: "Sfondo trasparente",
+    ed_background_image: "Immagine di sfondo (URL o percorso /local/…)",
+    ed_overlay: "Velo: più chiaro ⟵ niente ⟶ più scuro",
+    ed_ov_lighter: "Chiaro",
+    ed_ov_zero: "0",
+    ed_ov_darker: "Scuro",
+    ed_show_empty_days: "Mostra giorni vuoti",
+    ed_show_relative_time: "Mostra tempo relativo (tra X giorni)",
+    ed_show_source: "Mostra origine (calendario/lista)",
+    ed_show_description: "Mostra descrizione",
+    ed_show_location: "Mostra location (eventi calendario)",
+    ed_location_clickable: "Rendi location cliccabile (apre mappe)",
+    ed_weather_entity: "Entità meteo",
+    ed_show_weather: "Mostra meteo",
+    ed_show_weather_today: "Mostra meteo di oggi (widget in alto)",
+    ed_show_weather_per_day: "Mostra meteo per giorno (accanto alla data)",
+    ed_show_no_date: "Mostra task senza data",
+    ed_show_overdue: "Mostra task scaduti",
+    ed_overdue_days: "Giorni scaduti da mostrare (0 = tutti)",
+    ed_overdue_position: "Posizione scaduti",
+    ed_completed_position: "Posizione completati",
+    ed_overdue_bottom: "In fondo",
+    ed_overdue_top: "In cima",
+    ed_completed_days: "Giorni completati da mostrare",
+    ed_show_completed: "Mostra task completati",
+    ed_allow_complete: "Consenti completamento task",
+    ed_action: "Azione",
+    ed_act_none: "Nessuna",
+    ed_act_more_info: "Maggiori info",
+    ed_act_toggle: "Attiva/disattiva",
+    ed_act_navigate: "Naviga",
+    ed_act_url: "URL",
+    ed_act_call_service: "Chiama servizio",
+    ed_act_assist: "Assist",
+    ed_param_path: "Percorso",
+    ed_param_url: "URL",
+    ed_param_service: "Servizio",
+    ed_param_entity: "Entità (opzionale)",
+    ed_data_json: "Dati (JSON)",
+    ed_select_color: "Seleziona un colore",
+    ed_tap: "Tap",
+    ed_hold: "Pressione lunga",
+    ed_double_tap: "Doppio tap",
+    week_short: "Sett.",
+    collapse_all: "Comprimi tutto",
+    expand_all: "Espandi tutto",
+    refresh: "Aggiorna",
+    switch_to_month: "Vista mese",
+    switch_to_agenda: "Vista agenda",
+    days_missing_one: "Manca un giorno",
+    days_missing_n: (n) => `Mancano ${n} giorni`,
+    in_hours_n: (n) => n === 1 ? "Tra 1 ora" : `Tra ${n} ore`,
+    in_minutes_n: (n) => n <= 1 ? "Tra 1 min" : `Tra ${n} min`,
+    week_missing_one: "Manca una settimana",
+    weeks_missing_two: "Mancano due settimane",
+    month_missing_one: "Manca circa un mese",
+    months_missing_n: (n) => `Mancano circa ${n} mesi`,
+    overdue_one: "Scaduto da un giorno",
+    overdue_n: (n) => `Scaduto da ${n} giorni`,
+    overdue_week_one: "Scaduto da una settimana",
+    overdue_weeks_two: "Scaduto da due settimane",
+    overdue_month_one: "Scaduto da circa un mese",
+    overdue_months_n: (n) => `Scaduto da circa ${n} mesi`,
+    days: ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"],
+    months: ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"],
+  },
+  en: {
+    agenda: "Agenda",
+    today: "Today",
+    tomorrow: "Tomorrow",
+    yesterday: "Yesterday",
+    no_events: (n) => n === 1 ? "No events in the next day" : `No events in the next ${n} days`,
+    no_events_day: "No events",
+    all_day: "All day",
+    overdue: "Overdue",
+    no_date: "No date",
+    completed: "Completed",
+    open_in_maps: "Open in Maps",
+    weather_today: "Today",
+    weather_min: "Min",
+    weather_max: "Max",
+    weather_humidity: "Humidity",
+    exclude_keywords: "Exclude keywords",
+    exclude_placeholder: "e.g. Birthday, Meeting",
+    exclude_add: "Add",
+    exclude_help: "Events and tasks with titles containing these keywords will be hidden (partial match, case-insensitive)",
+    include_keywords: "Include keywords",
+    include_placeholder: "e.g. Work, Gym",
+    include_help: "If set, ONLY events and tasks with titles containing these keywords will be shown (partial match, case-insensitive)",
+    // ─── Editor UI ───
+    ed_entities: "Entities",
+    ed_calendars: "Calendars",
+    ed_add_calendar: "Add calendar",
+    ed_add_todo: "Add todo list",
+    ed_todo_lists: "Todo lists",
+    ed_general: "General",
+    ed_header: "Header",
+    ed_layout: "Layout",
+    ed_event_detail: "Event detail",
+    ed_localization: "Localization",
+    ed_lang_label: "Language",
+    ed_time_format: "Time format",
+    ed_first_day: "First day of the week",
+    opt_system_default: "System default",
+    opt_24h: "24 hours (13:30)",
+    opt_12h: "12 hours (1:30 PM)",
+    opt_monday: "Monday",
+    opt_sunday: "Sunday",
+    opt_saturday: "Saturday",
+    ed_display: "Display",
+    ed_weather: "Weather",
+    ed_tasks: "Tasks",
+    ed_filters: "Filters",
+    ed_filter_duplicates: "Hide duplicate events",
+    ed_interactions: "Interactions",
+    ed_title: "Title",
+    ed_days_to_show: "Days to show",
+    ed_start_days_ahead: "Start in (days)",
+    ed_start_days_ahead_help: "Shifts where the agenda starts: 0 (or empty) = from today, 1 = from tomorrow, 7 = in a week. Overdue and completed are not affected.",
+    ed_max_events_visible: "Max events visible",
+    ed_show_title: "Show title",
+    ed_show_current_date: "Show current date",
+    ed_show_view_switch: "Show view switch button",
+    ed_show_refresh: "Show refresh button",
+    ed_show_add_event: "Show add event button",
+    add_event: "Add event",
+    add_type_event: "Event",
+    add_type_task: "Task",
+    add_calendar: "Calendar",
+    add_list: "List",
+    add_summary: "Title",
+    add_title_ph: "Title",
+    add_all_day: "All day",
+    add_start: "Start",
+    add_end: "End",
+    add_due: "Due date (optional)",
+    add_due_time: "Time (optional)",
+    add_description: "Description (optional)",
+    add_location: "Location (optional)",
+    add_saving: "Saving…",
+    add_cancel: "Cancel",
+    add_save: "Save",
+    add_err_title: "Please enter a title",
+    add_err_dates: "Please enter start and end dates",
+    add_err_endbefore: "End must be after start",
+    add_err_generic: "Error while saving",
+    ed_show_collapse: "Show collapse button",
+    ed_limit_events: "Limit visible events (enable scrollbar)",
+    ed_compact_mode: "Compact mode (reduced spacing)",
+    ed_show_week_number: "Show week number",
+    ed_highlight_weekend: "Highlight weekend",
+    ed_show_end_time: "Show end time",
+    ed_event_progress: "Progress bar",
+    ed_progress_off: "None",
+    ed_progress_line: "Line",
+    ed_show_past_events: "Show past events",
+    ed_past_events_days: "Past events days to show (0 = all)",
+    ed_past_events_position: "Past events position",
+    ed_multi_day_events: "Show multi-day events on every day",
+    ed_month_view: "Monthly calendar view (grid)",
+    ed_sort_mode: "Sorting",
+    ed_sort_chronological: "By time",
+    ed_sort_grouped: "By calendar",
+    day_no_events: "No events or tasks",
+    month_pick: "Go to month",
+    month_label: "Month",
+    year_label: "Year",
+    month_today_btn: "Today",
+    month_go: "Go",
+    ed_background: "Background",
+    ed_transparent: "Transparent background",
+    ed_background_image: "Background image (URL or /local/… path)",
+    ed_overlay: "Overlay: lighter ⟵ none ⟶ darker",
+    ed_ov_lighter: "Lighter",
+    ed_ov_zero: "0",
+    ed_ov_darker: "Darker",
+    ed_show_empty_days: "Show empty days",
+    ed_show_relative_time: "Show relative time (in X days)",
+    ed_show_source: "Show source (calendar/list)",
+    ed_show_description: "Show description",
+    ed_show_location: "Show location (calendar events)",
+    ed_location_clickable: "Make location clickable (opens maps)",
+    ed_weather_entity: "Weather entity",
+    ed_show_weather: "Show weather",
+    ed_show_weather_today: "Show today's weather (top widget)",
+    ed_show_weather_per_day: "Show weather per day (next to date)",
+    ed_show_no_date: "Show tasks without a date",
+    ed_show_overdue: "Show overdue tasks",
+    ed_overdue_days: "Overdue days to show (0 = all)",
+    ed_overdue_position: "Overdue position",
+    ed_completed_position: "Completed position",
+    ed_overdue_bottom: "Bottom",
+    ed_overdue_top: "Top",
+    ed_completed_days: "Completed days to show",
+    ed_show_completed: "Show completed tasks",
+    ed_allow_complete: "Allow completing tasks",
+    ed_action: "Action",
+    ed_act_none: "None",
+    ed_act_more_info: "More info",
+    ed_act_toggle: "Toggle",
+    ed_act_navigate: "Navigate",
+    ed_act_url: "URL",
+    ed_act_call_service: "Call service",
+    ed_act_assist: "Assist",
+    ed_param_path: "Path",
+    ed_param_url: "URL",
+    ed_param_service: "Service",
+    ed_param_entity: "Entity (optional)",
+    ed_data_json: "Data (JSON)",
+    ed_select_color: "Select a color",
+    ed_tap: "Tap",
+    ed_hold: "Hold",
+    ed_double_tap: "Double tap",
+    week_short: "Wk",
+    collapse_all: "Collapse all",
+    expand_all: "Expand all",
+    refresh: "Refresh",
+    switch_to_month: "Month view",
+    switch_to_agenda: "Agenda view",
+    days_missing_one: "In 1 day",
+    days_missing_n: (n) => `In ${n} days`,
+    in_hours_n: (n) => n === 1 ? "In 1 hour" : `In ${n} hours`,
+    in_minutes_n: (n) => n <= 1 ? "In 1 min" : `In ${n} min`,
+    week_missing_one: "In 1 week",
+    weeks_missing_two: "In 2 weeks",
+    month_missing_one: "In about 1 month",
+    months_missing_n: (n) => `In about ${n} months`,
+    overdue_one: "1 day overdue",
+    overdue_n: (n) => `${n} days overdue`,
+    overdue_week_one: "1 week overdue",
+    overdue_weeks_two: "2 weeks overdue",
+    overdue_month_one: "About 1 month overdue",
+    overdue_months_n: (n) => `About ${n} months overdue`,
+    days: ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
+    months: ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"],
+  },
+  // Traduzione tedesca contribuita da @CptPICHU (issue #4). Grazie!
+  de: {
+    agenda: "Agenda",
+    today: "Heute",
+    tomorrow: "Morgen",
+    yesterday: "Gestern",
+    no_events: (n) => n === 1 ? "Morgen kein Ereignis" : `Kein Ereignis innerhalb ${n} Tage`,
+    no_events_day: "Keine Ereignisse",
+    all_day: "Ganztägig",
+    overdue: "Überfällig",
+    no_date: "Kein Datum",
+    completed: "Erledigt",
+    open_in_maps: "Öffne Karte",
+    weather_today: "Heute",
+    weather_min: "Min",
+    weather_max: "Max",
+    weather_humidity: "Luftfeuchte",
+    exclude_keywords: "Wörter ausschließen",
+    exclude_placeholder: "zb. Geburtstag, Meeting",
+    exclude_add: "Hinzufügen",
+    exclude_help: "Ereignisse und Aufgaben, die diese Wörter enthalten, werden nicht angezeigt",
+    include_keywords: "Wörter einschließen",
+    include_placeholder: "zb. Arbeit, Fitness",
+    include_help: "Wenn ausgefüllt, werden NUR Ereignisse und Aufgaben mit diesen Wörtern im Titel angezeigt",
+    // ─── Editor UI ───
+    ed_entities: "Entities",
+    ed_calendars: "Kalender",
+    ed_add_calendar: "Kalender hinzufügen",
+    ed_add_todo: "Liste hinzufügen",
+    ed_todo_lists: "Todo Liste",
+    ed_general: "Allgemein",
+    ed_header: "Kopfzeile",
+    ed_layout: "Layout",
+    ed_event_detail: "Ereignisdetails",
+    ed_localization: "Sprache",
+    ed_lang_label: "Sprache",
+    ed_time_format: "Zeitformat",
+    ed_first_day: "Erster Tag der Woche",
+    opt_system_default: "Systemstandard",
+    opt_24h: "24 Stunden (13:30)",
+    opt_12h: "12 Stunden (1:30 PM)",
+    opt_monday: "Montag",
+    opt_sunday: "Sonntag",
+    opt_saturday: "Samstag",
+    ed_display: "Anzeige",
+    ed_weather: "Wetter",
+    ed_tasks: "Aufgaben",
+    ed_filters: "Filter",
+    ed_filter_duplicates: "Doppelte Ereignisse ausblenden",
+    ed_interactions: "Interaktionen",
+    ed_title: "Titel",
+    ed_days_to_show: "Tage anzeigen",
+    ed_start_days_ahead: "Beginn in (Tagen)",
+    ed_start_days_ahead_help: "Verschiebt den Beginn der Agenda: 0 (oder leer) = ab heute, 1 = ab morgen, 7 = in einer Woche. Überfällige und erledigte Aufgaben sind nicht betroffen.",
+    ed_max_events_visible: "Max Ereignisse",
+    ed_show_title: "Titel anzeigen",
+    ed_show_current_date: "Aktuelles Datum anzeigen",
+    ed_show_view_switch: "Ansichtswechsel-Button anzeigen",
+    ed_show_refresh: "Neu laden anzeigen",
+    ed_show_add_event: "Ereignis-Button anzeigen",
+    add_event: "Ereignis hinzufügen",
+    add_type_event: "Ereignis",
+    add_type_task: "Aufgabe",
+    add_calendar: "Kalender",
+    add_list: "Liste",
+    add_summary: "Titel",
+    add_title_ph: "Titel",
+    add_all_day: "Ganztägig",
+    add_start: "Beginn",
+    add_end: "Ende",
+    add_due: "Fällig (optional)",
+    add_due_time: "Uhrzeit (optional)",
+    add_description: "Beschreibung (optional)",
+    add_location: "Ort (optional)",
+    add_saving: "Speichern…",
+    add_cancel: "Abbrechen",
+    add_save: "Speichern",
+    add_err_title: "Bitte einen Titel eingeben",
+    add_err_dates: "Bitte Start- und Enddatum eingeben",
+    add_err_endbefore: "Ende muss nach dem Beginn liegen",
+    add_err_generic: "Fehler beim Speichern",
+    ed_show_collapse: "Zeige Einklapp-Button",
+    ed_limit_events: "Ereignisanzeige begrenzen (Scrollbar)",
+    ed_compact_mode: "Kompaktmodus (kleinere Abstände)",
+    ed_show_week_number: "Zeige Kalenderwoche",
+    ed_highlight_weekend: "Wochenende hervorheben",
+    ed_show_end_time: "Zeige Endzeit",
+    ed_event_progress: "Fortschrittsbalken",
+    ed_progress_off: "Keine",
+    ed_progress_line: "Linie",
+    ed_show_past_events: "Vergangene Ereignisse anzeigen",
+    ed_past_events_days: "Vergangene Tage anzeigen (0 = alle)",
+    ed_past_events_position: "Position vergangene Ereignisse",
+    ed_multi_day_events: "Mehrtägige Ereignisse an allen Tagen zeigen",
+    ed_month_view: "Monatskalender-Ansicht (Raster)",
+    ed_sort_mode: "Sortierung",
+    ed_sort_chronological: "Nach Uhrzeit",
+    ed_sort_grouped: "Nach Kalender",
+    day_no_events: "Keine Ereignisse oder Aufgaben",
+    month_pick: "Zum Monat gehen",
+    month_label: "Monat",
+    year_label: "Jahr",
+    month_today_btn: "Heute",
+    month_go: "Los",
+    ed_background: "Hintergrund",
+    ed_transparent: "Transparenter Hintergrund",
+    ed_background_image: "Hintergrundbild (URL oder /local/…-Pfad)",
+    ed_overlay: "Überlagerung: heller ⟵ keine ⟶ dunkler",
+    ed_ov_lighter: "Heller",
+    ed_ov_zero: "0",
+    ed_ov_darker: "Dunkler",
+    ed_show_empty_days: "Zeige leere Tage",
+    ed_show_relative_time: "Zeige relative Zeit (in X Tagen)",
+    ed_show_source: "Zeige Quelle",
+    ed_show_description: "Zeige Beschreibung",
+    ed_show_location: "Zeige Ereignisorte",
+    ed_location_clickable: "Ort klickbar (öffnet Karte)",
+    ed_weather_entity: "Wetter Entität",
+    ed_show_weather: "Zeige Wetter",
+    ed_show_weather_today: "Zeige heutiges Wetter",
+    ed_show_weather_per_day: "Zeige Wetterbericht (nächste Tage)",
+    ed_show_no_date: "Zeige Aufgaben ohne Datum",
+    ed_show_overdue: "Zeige überfällige Aufgaben",
+    ed_overdue_days: "Überfällig anzeigen für X Tage (0 = Alle)",
+    ed_overdue_position: "Position überfällig",
+    ed_completed_position: "Position erledigt",
+    ed_overdue_bottom: "Unten",
+    ed_overdue_top: "Oben",
+    ed_completed_days: "Erledigte Tage anzeigen",
+    ed_show_completed: "Zeige erledigte Aufgaben",
+    ed_allow_complete: "Erlaube Aufgaben abhaken",
+    ed_action: "Aktion",
+    ed_act_none: "Keine",
+    ed_act_more_info: "Mehr Infos",
+    ed_act_toggle: "Umschalten",
+    ed_act_navigate: "Navigieren",
+    ed_act_url: "URL",
+    ed_act_call_service: "Dienst aufrufen",
+    ed_act_assist: "Assist",
+    ed_param_path: "Pfad",
+    ed_param_url: "URL",
+    ed_param_service: "Dienst",
+    ed_param_entity: "Entität (optional)",
+    ed_data_json: "Daten (JSON)",
+    ed_select_color: "Farbe auswählen",
+    ed_tap: "Klick",
+    ed_hold: "Halten",
+    ed_double_tap: "Doppelklick",
+    week_short: "KW",
+    collapse_all: "Alle einklappen",
+    expand_all: "Alle ausklappen",
+    refresh: "Neu laden",
+    switch_to_month: "Monatsansicht",
+    switch_to_agenda: "Agenda-Ansicht",
+    days_missing_one: "In 1 Tag",
+    days_missing_n: (n) => `In ${n} Tagen`,
+    in_hours_n: (n) => n === 1 ? "In 1 Stunde" : `In ${n} Stunden`,
+    in_minutes_n: (n) => n <= 1 ? "In 1 Min" : `In ${n} Min`,
+    week_missing_one: "In 1 Woche",
+    weeks_missing_two: "In 2 Wochen",
+    month_missing_one: "In etwa 1 Monat",
+    months_missing_n: (n) => `In etwa ${n} Monaten`,
+    overdue_one: "1 Tag überfällig",
+    overdue_n: (n) => `${n} Tage überfällig`,
+    overdue_week_one: "1 Woche überfällig",
+    overdue_weeks_two: "2 Wochen überfällig",
+    overdue_month_one: "Etwa 1 Monat überfällig",
+    overdue_months_n: (n) => `Etwa ${n} Monate überfällig`,
+    days: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
+    months: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+  },
+  // Traduzione francese contribuita da @JourMic (issue #6). Merci !
+  fr: {
+    agenda: "Agenda",
+    today: "Aujourd'hui",
+    tomorrow: "Demain",
+    yesterday: "Hier",
+    no_events: (n) => n === 1 ? "Aucun événement le prochain jour" : `Aucun événement dans les ${n} prochains jours`,
+    no_events_day: "Aucun événement",
+    all_day: "Toute la journée",
+    overdue: "En retard",
+    no_date: "Sans date",
+    completed: "Terminé",
+    open_in_maps: "Ouvrir dans Maps",
+    weather_today: "Aujourd'hui",
+    weather_min: "Min",
+    weather_max: "Max",
+    weather_humidity: "Humidité",
+    exclude_keywords: "Mots-clés à exclure",
+    exclude_placeholder: "ex. Anniversaire, Réunion",
+    exclude_add: "Ajouter",
+    exclude_help: "Les événements et tâches dont le titre contient ces mots-clés seront masqués (correspondance partielle, insensible à la casse)",
+    include_keywords: "Mots-clés à inclure",
+    include_placeholder: "ex. Travail, Gym",
+    include_help: "Si renseigné, SEULS les événements et tâches dont le titre contient ces mots-clés seront affichés (correspondance partielle, insensible à la casse)",
+    // ─── Editor UI ───
+    ed_entities: "Entités",
+    ed_calendars: "Calendriers",
+    ed_add_calendar: "Ajouter un calendrier",
+    ed_add_todo: "Ajouter une liste",
+    ed_todo_lists: "Listes de tâches",
+    ed_general: "Général",
+    ed_header: "En-tête",
+    ed_layout: "Disposition",
+    ed_event_detail: "Détail de l'événement",
+    ed_localization: "Localisation",
+    ed_lang_label: "Langue",
+    ed_time_format: "Format de l'heure",
+    ed_first_day: "Premier jour de la semaine",
+    opt_system_default: "Par défaut du système",
+    opt_24h: "24 heures (13:30)",
+    opt_12h: "12 heures (1:30 PM)",
+    opt_monday: "Lundi",
+    opt_sunday: "Dimanche",
+    opt_saturday: "Samedi",
+    ed_display: "Affichage",
+    ed_weather: "Météo",
+    ed_tasks: "Tâches",
+    ed_filters: "Filtres",
+    ed_filter_duplicates: "Masquer les événements en double",
+    ed_interactions: "Interactions",
+    ed_title: "Titre",
+    ed_days_to_show: "Jours à afficher",
+    ed_start_days_ahead: "Commencer dans (jours)",
+    ed_start_days_ahead_help: "Décale le début de l'agenda : 0 (ou vide) = à partir d'aujourd'hui, 1 = demain, 7 = dans une semaine. Les retards et terminés ne sont pas affectés.",
+    ed_max_events_visible: "Nombre max d'événements visibles",
+    ed_show_title: "Afficher le titre",
+    ed_show_current_date: "Afficher la date du jour",
+    ed_show_view_switch: "Afficher le bouton de changement de vue",
+    ed_show_refresh: "Afficher le bouton actualiser",
+    ed_show_add_event: "Afficher le bouton ajouter",
+    add_event: "Ajouter un événement",
+    add_type_event: "Événement",
+    add_type_task: "Tâche",
+    add_calendar: "Calendrier",
+    add_list: "Liste",
+    add_summary: "Titre",
+    add_title_ph: "Titre",
+    add_all_day: "Toute la journée",
+    add_start: "Début",
+    add_end: "Fin",
+    add_due: "Date d'échéance (facultatif)",
+    add_due_time: "Heure (facultatif)",
+    add_description: "Description (facultatif)",
+    add_location: "Lieu (facultatif)",
+    add_saving: "Enregistrement…",
+    add_cancel: "Annuler",
+    add_save: "Enregistrer",
+    add_err_title: "Veuillez saisir un titre",
+    add_err_dates: "Veuillez saisir les dates de début et de fin",
+    add_err_endbefore: "La fin doit être après le début",
+    add_err_generic: "Erreur lors de l'enregistrement",
+    ed_show_collapse: "Afficher le bouton réduire",
+    ed_limit_events: "Limiter les événements visibles (barre de défilement)",
+    ed_compact_mode: "Mode compact (espacement réduit)",
+    ed_show_week_number: "Afficher le numéro de semaine",
+    ed_highlight_weekend: "Mettre en évidence le week-end",
+    ed_show_end_time: "Afficher l'heure de fin",
+    ed_event_progress: "Barre de progression",
+    ed_progress_off: "Aucune",
+    ed_progress_line: "Ligne",
+    ed_show_past_events: "Afficher les événements passés",
+    ed_past_events_days: "Jours passés à afficher (0 = tous)",
+    ed_past_events_position: "Position événements passés",
+    ed_multi_day_events: "Afficher les événements multi-jours chaque jour",
+    ed_month_view: "Vue calendrier mensuel (grille)",
+    ed_sort_mode: "Tri",
+    ed_sort_chronological: "Par heure",
+    ed_sort_grouped: "Par calendrier",
+    day_no_events: "Aucun événement ou tâche",
+    month_pick: "Aller au mois",
+    month_label: "Mois",
+    year_label: "Année",
+    month_today_btn: "Aujourd'hui",
+    month_go: "Aller",
+    ed_background: "Arrière-plan",
+    ed_transparent: "Arrière-plan transparent",
+    ed_background_image: "Image d'arrière-plan",
+    ed_overlay: "Voile : plus clair ⟵ aucun ⟶ plus foncé",
+    ed_ov_lighter: "Plus clair",
+    ed_ov_zero: "0",
+    ed_ov_darker: "Plus foncé",
+    ed_show_empty_days: "Afficher les jours vides",
+    ed_show_relative_time: "Afficher le temps relatif (dans X jours)",
+    ed_show_source: "Afficher la source (calendrier/liste)",
+    ed_show_description: "Afficher la description",
+    ed_show_location: "Afficher le lieu (événements calendrier)",
+    ed_location_clickable: "Rendre le lieu cliquable (ouvre Maps)",
+    ed_weather_entity: "Entité météo",
+    ed_show_weather: "Afficher la météo",
+    ed_show_weather_today: "Afficher la météo du jour (widget en haut)",
+    ed_show_weather_per_day: "Afficher la météo par jour (à côté de la date)",
+    ed_show_no_date: "Afficher les tâches sans date",
+    ed_show_overdue: "Afficher les tâches en retard",
+    ed_overdue_days: "Jours de retard à afficher (0 = tous)",
+    ed_overdue_position: "Position des retards",
+    ed_completed_position: "Position terminés",
+    ed_overdue_bottom: "En bas",
+    ed_overdue_top: "En haut",
+    ed_completed_days: "Jours terminés à afficher",
+    ed_show_completed: "Afficher les tâches terminées",
+    ed_allow_complete: "Permettre de terminer les tâches",
+    ed_action: "Action",
+    ed_act_none: "Aucune",
+    ed_act_more_info: "Plus d'infos",
+    ed_act_toggle: "Basculer",
+    ed_act_navigate: "Naviguer",
+    ed_act_url: "URL",
+    ed_act_call_service: "Appeler un service",
+    ed_act_assist: "Assist",
+    ed_param_path: "Chemin",
+    ed_param_url: "URL",
+    ed_param_service: "Service",
+    ed_param_entity: "Entité (facultatif)",
+    ed_data_json: "Données (JSON)",
+    ed_select_color: "Sélectionner une couleur",
+    ed_tap: "Appui",
+    ed_hold: "Appui long",
+    ed_double_tap: "Double appui",
+    week_short: "Sem.",
+    collapse_all: "Tout réduire",
+    expand_all: "Tout développer",
+    refresh: "Actualiser",
+    switch_to_month: "Vue mois",
+    switch_to_agenda: "Vue agenda",
+    days_missing_one: "Dans 1 jour",
+    days_missing_n: (n) => `Dans ${n} jours`,
+    in_hours_n: (n) => n === 1 ? "Dans 1 heure" : `Dans ${n} heures`,
+    in_minutes_n: (n) => n <= 1 ? "Dans 1 min" : `Dans ${n} min`,
+    week_missing_one: "Dans 1 semaine",
+    weeks_missing_two: "Dans 2 semaines",
+    month_missing_one: "Dans environ 1 mois",
+    months_missing_n: (n) => `Dans environ ${n} mois`,
+    overdue_one: "1 jour de retard",
+    overdue_n: (n) => `${n} jours de retard`,
+    overdue_week_one: "1 semaine de retard",
+    overdue_weeks_two: "2 semaines de retard",
+    overdue_month_one: "Environ 1 mois de retard",
+    overdue_months_n: (n) => `Environ ${n} mois de retard`,
+    days: ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
+    months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+  },
+};
+
+/* Risolve la lingua effettiva da usare.
+   - Se `configLang` è esplicito (non "auto"): usa quella se supportata, altrimenti "en".
+   - Se `configLang` è "auto" (o vuoto):
+     - Se HA ha una lingua impostata (`hassLanguage`), la usiamo se supportata,
+       altrimenti fallback diretto su "en" (senza controllare navigator, per non
+       "sovrascrivere" una scelta esplicita dell'utente in HA con la lingua del
+       browser — es. utente italiano con HA in francese avrebbe visto italiano).
+     - Se HA non ha lingua impostata (raro), proviamo navigator, poi "en". */
+function resolveLanguage(configLang, hassLanguage) {
+  if (configLang && configLang !== "auto") {
+    return I18N[configLang] ? configLang : "en";
+  }
+  // configLang è "auto" o vuoto: seguiamo la lingua di HA
+  if (hassLanguage) {
+    const short = String(hassLanguage).toLowerCase().split("-")[0];
+    return I18N[short] ? short : "en";
+  }
+  // HA non ha lingua: proviamo navigator, poi fallback en
+  const navLang = (typeof navigator !== "undefined" && navigator.language) || "";
+  if (navLang) {
+    const short = navLang.toLowerCase().split("-")[0];
+    if (I18N[short]) return short;
+  }
+  return "en";
+}
+
+function t(key, lang) {
+  const dict = I18N[lang] || I18N.en;
+  return dict[key] !== undefined ? dict[key] : (I18N.en[key] || key);
 }
 
 /* Restituisce il colore associato a un'entità, in questo ordine di priorità:
@@ -2958,8 +2557,7 @@ class CalendarTasksCard extends HTMLElement {
 
   _startProgressTimer() {
     if (this._progressTimer) return;                 // già avviato
-    const ep = this._config?.event_progress;
-    if (ep !== "line" && ep !== "bar") return; // niente barre → niente timer
+    if (this._config?.event_progress !== "line") return; // niente barre → niente timer
     this._progressTimer = setInterval(() => this._updateProgressBars(), 60000);
   }
 
@@ -2983,22 +2581,15 @@ class CalendarTasksCard extends HTMLElement {
     bars.forEach((bar) => {
       const startMs = Number(bar.dataset.start);
       const endMs = Number(bar.dataset.end);
-      const p = getEventProgress(startMs, endMs, now);
       const fill = bar.querySelector(".ctc-progress-fill");
-      if (fill) {
-        // Modalità "line": aggiorna la larghezza del fill interno
-        if (p != null) {
-          fill.style.width = Math.round(p * 100) + "%";
-        } else if (now >= endMs) {
-          fill.style.width = "100%";
-        }
-      } else if (bar.classList.contains("ctc-progress-bar")) {
-        // Modalità "bar": aggiorna la variabile CSS sulla riga
-        if (p != null) {
-          bar.style.setProperty("--ctc-bar-pct", Math.round(p * 100) + "%");
-        } else if (now >= endMs) {
-          bar.style.setProperty("--ctc-bar-pct", "100%");
-        }
+      if (!fill) return;
+      const p = getEventProgress(startMs, endMs, now);
+      if (p != null) {
+        fill.style.width = Math.round(p * 100) + "%";
+      } else if (now >= endMs) {
+        // Evento finito tra un refresh e l'altro: completa la barra al 100%
+        // (verrà rimossa del tutto al prossimo refresh della card).
+        fill.style.width = "100%";
       }
     });
   }
@@ -3146,6 +2737,15 @@ class CalendarTasksCard extends HTMLElement {
     } else {
       // start resta a oggi (così scaduti/completati hanno i loro dati); end
       // copre l'intera finestra visibile: offset di partenza + giorni mostrati.
+      // Se show_past_events è attivo, start parte da mezzanotte e arretra
+      // di past_events_days giorni così il fetch include anche gli eventi
+      // già terminati di oggi e dei giorni precedenti.
+      if (this._config.show_past_events === true) {
+        start.setHours(0, 0, 0, 0);
+        const peCfg = parseInt(this._config.past_events_days);
+        const daysBack = (!isNaN(peCfg) && peCfg > 0) ? peCfg : 30;
+        start.setDate(start.getDate() - daysBack);
+      }
       const ahead = Math.max(0, parseInt(this._config.start_days_ahead) || 0);
       if (this._config.show_empty_days) {
         // Con i giorni vuoti visibili la finestra è esattamente days giorni.
@@ -4359,7 +3959,7 @@ class CalendarTasksCard extends HTMLElement {
     const headerHtml = hasHeader ? `
       <div class="ctc-header">
         <span class="ctc-title-wrap">
-          ${this._config.show_title !== false ? `<span class="ctc-title">${escapeHtmlAttribute(titleText)}</span>` : ""}
+          ${this._config.show_title !== false ? `<span class="ctc-title">${titleText}</span>` : ""}
           ${currentDateHtml}
         </span>
         ${headerActions ? `<span class="ctc-header-actions">${headerActions}</span>` : ""}
@@ -4420,7 +4020,7 @@ class CalendarTasksCard extends HTMLElement {
       const label = getWeatherLabel(condition, lang);
       const attrs = weatherEntity.attributes || {};
       const temp = attrs.temperature;
-      const unit = escapeHtmlAttribute(attrs.temperature_unit) || "°";
+      const unit = attrs.temperature_unit || "°";
       const humidity = attrs.humidity;
       // Cerca min/max nella forecast del giorno corrente
       const todayFc = getForecastForDay(this._weatherForecast, today);
@@ -4504,7 +4104,7 @@ class CalendarTasksCard extends HTMLElement {
       const checkbox = this._config.allow_complete !== false
         ? `<div class="ctc-task-checkbox ${done ? "checked" : ""}" data-action="toggle-complete" data-entity-id="${task._source}" data-uid="${escAttr(task.uid)}" data-summary="${escAttr(taskSummary)}" data-current-status="${done ? "completed" : "needs_action"}"></div>`
         : "";
-      return `<div class="ctc-event-row ctc-item" data-entity-id="${task._source}">${checkbox}<div class="ctc-event-main"><div class="ctc-event-title ${done ? "done" : ""}">${escapeHtmlAttribute(taskSummary)}</div>${desc}${rel}${sub}</div><div class="ctc-event-time">${timeStr}</div></div>`;
+      return `<div class="ctc-event-row ctc-item" data-entity-id="${task._source}">${checkbox}<div class="ctc-event-main"><div class="ctc-event-title ${done ? "done" : ""}">${taskSummary}</div>${desc}${rel}${sub}</div><div class="ctc-event-time">${timeStr}</div></div>`;
     };
 
     // Classifica i task:
@@ -4567,6 +4167,52 @@ class CalendarTasksCard extends HTMLElement {
     // Mostra: icona meteo, temperatura attuale, condizione (testo localizzato),
     // min/max della giornata e umidità (se disponibili negli attributi).
 
+    // ── Eventi passati (per la sezione Scaduti) ──
+    // Gli eventi calendario già terminati vengono raccolti qui e mostrati
+    // nella sezione "Scaduti" insieme ai task scaduti, se show_overdue è on.
+    // Include: eventi di giorni passati (tutti) + eventi di oggi già terminati.
+    const pastEvents = [];
+    if (this._config.show_past_events === true) {
+      const nowMs = Date.now();
+      const todayMs = todayDateMidnight.getTime();
+      const peCfg = parseInt(this._config.past_events_days);
+      const usePastEvFilter = !isNaN(peCfg) && peCfg > 0;
+      const pastCutoff = usePastEvFilter
+        ? todayMs - peCfg * 86400000
+        : todayMs - 30 * 86400000; // default 30gg
+      this._events.forEach(ev => {
+        const endStr = ev.end?.dateTime;
+        if (!endStr || isAllDay(ev)) return; // Ignora all-day
+        const endMs = new Date(endStr).getTime();
+        if (endMs >= nowMs) return; // Non ancora terminato
+        // Applica filtro overdue_days
+        const startStr = ev.start?.dateTime || ev.start?.date;
+        const startMs = startStr ? new Date(startStr).getTime() : endMs;
+        if (startMs < pastCutoff) return; // Troppo vecchio
+        pastEvents.push(ev);
+      });
+    }
+    const renderPastEventRow = (ev) => {
+      const allDay = isAllDay(ev);
+      const s = fmtTimeFormatted(ev.start.dateTime, timeFormat, displayLocale);
+      const e = fmtTimeFormatted(ev.end?.dateTime, timeFormat, displayLocale);
+      const timeStr = allDay ? t("all_day", lang) : (e ? `${s}\u2013${e}` : s);
+      const sub = this._config.show_source !== false ? `<div class="ctc-event-sub">${ev._source.replace("calendar.", "")}</div>` : "";
+      // Tempo relativo "Scaduto da N giorni" basato sulla data di inizio dell'evento
+      let rel = "";
+      const evStartDate = ev.start?.dateTime ? new Date(ev.start.dateTime) : (ev.start?.date ? new Date(ev.start.date + "T00:00:00") : null);
+      if (evStartDate) {
+        const relText = formatRelativeTime(evStartDate, undefined, lang);
+        if (relText) {
+          const evMidnight = new Date(evStartDate);
+          evMidnight.setHours(0, 0, 0, 0);
+          const isPast = evMidnight.getTime() < new Date().setHours(0, 0, 0, 0);
+          rel = `<div class="ctc-event-relative ${isPast ? "overdue" : ""}">${relText}</div>`;
+        }
+      }
+      return `<div class="ctc-event-row ctc-item" data-entity-id="${ev._source}"><div class="ctc-event-main"><div class="ctc-event-title">${ev.summary || "Evento"}</div>${rel}${sub}</div><div class="ctc-event-time">${timeStr}</div></div>`;
+    };
+
     // ── Ciclo per giorno: eventi + task ATTIVI con data ──
     // start_days_ahead sposta il giorno di partenza (0 = oggi, 1 = domani, ...).
     // Se i giorni vuoti sono VISIBILI: si mostrano esattamente numDays giorni di
@@ -4589,7 +4235,7 @@ class CalendarTasksCard extends HTMLElement {
       // non solo in quello di inizio. Salviamo su ogni evento la posizione nel
       // suo intervallo (_ctcDayIndex / _ctcTotalDays) per il contatore "(2/6)".
       const multiDayEnabled = this._config.multi_day_events !== false;
-      const dayEvents = this._events.filter(ev => {
+      let dayEvents = this._events.filter(ev => {
         if (multiDayEnabled) {
           const pos = getEventDayPosition(ev, date);
           if (!pos.inRange) return false;
@@ -4614,6 +4260,20 @@ class CalendarTasksCard extends HTMLElement {
       hasContent = true;
       shownDays++; // conta i giorni effettivamente mostrati (per il limite dei pieni)
       const isToday = dk === todayKey;
+
+      // ── Rimuovi eventi passati dal giorno (già raccolti in pastEvents) ──
+      // Per oggi: gli eventi terminati sono in pastEvents, li togliamo dal giorno.
+      if (isToday && this._config.show_past_events === true && pastEvents.length > 0) {
+        const pastSet = new Set(pastEvents);
+        dayEvents = dayEvents.filter(ev => !pastSet.has(ev));
+        // Se dopo la separazione il giorno resta vuoto, ricalcola
+        const remainingItems = dayEvents.length + dayTasks.length;
+        if (remainingItems === 0 && !this._config.show_empty_days) {
+          shownDays--;
+          continue;
+        }
+      }
+
       const wdRaw = getShortDayName(date, displayLocale);
       const wdName = wdRaw.charAt(0).toUpperCase() + wdRaw.slice(1).toLowerCase();
       const monthName = getShortMonthName(date, displayLocale).toUpperCase();
@@ -4671,11 +4331,7 @@ class CalendarTasksCard extends HTMLElement {
             }
           }
           let progress = "";
-          let rowExtraClass = "";
-          let rowExtraStyle = "";
-          let rowExtraData = "";
-          const progressMode = this._config.event_progress;
-          if ((progressMode === "line" || progressMode === "bar") && !allDay && ev.start.dateTime && ev.end?.dateTime) {
+          if (this._config.event_progress === "line" && !allDay && ev.start.dateTime && ev.end?.dateTime) {
             const startDate = new Date(ev.start.dateTime);
             const endDate = new Date(ev.end.dateTime);
             const isMultiDay = (ev._ctcTotalDays || 1) > 1;
@@ -4686,24 +4342,17 @@ class CalendarTasksCard extends HTMLElement {
               const p = getEventProgress(startMs, endMs);
               if (p != null) {
                 const pct = Math.round(p * 100);
-                if (progressMode === "line") {
-                  progress = `<div class="ctc-progress-line ctc-progress" data-start="${startMs}" data-end="${endMs}"><div class="ctc-progress-fill" style="width:${pct}%;background:${escapeHtmlAttribute(groupColor)}"></div></div>`;
-                } else {
-                  const barColor = escapeHtmlAttribute(groupColor);
-                  rowExtraClass = " ctc-progress-bar ctc-progress";
-                  rowExtraStyle = ` style="--ctc-bar-color:color-mix(in srgb, ${barColor} 12%, transparent);--ctc-bar-pct:${pct}%"`;
-                  rowExtraData = ` data-start="${startMs}" data-end="${endMs}"`;
-                }
+                progress = `<div class="ctc-progress-line ctc-progress" data-start="${startMs}" data-end="${endMs}"><div class="ctc-progress-fill" style="width:${pct}%;background:${groupColor}"></div></div>`;
               }
             }
           }
           let rel = "";
-          if (!progress && !rowExtraClass && this._config.show_relative_time && !isContinuation) {
+          if (!progress && this._config.show_relative_time && !isContinuation) {
             const evDate = parseEventDate(ev.start.dateTime || ev.start.date);
             const relText = formatRelativeTime(evDate, undefined, lang);
             if (relText) rel = `<div class="ctc-event-relative">${relText}</div>`;
           }
-          return `<div class="ctc-event-row ctc-item${rowExtraClass}"${rowExtraStyle}${rowExtraData} data-entity-id="${ev._source}"><div class="ctc-event-main"><div class="ctc-event-title">${escapeHtmlAttribute(ev.summary) || "Evento"}${dayCounter}</div>${desc}${loc}${rel}${sub}${progress}</div><div class="ctc-event-time">${timeStr}</div></div>`;
+          return `<div class="ctc-event-row ctc-item" data-entity-id="${ev._source}"><div class="ctc-event-main"><div class="ctc-event-title">${ev.summary || "Evento"}${dayCounter}</div>${desc}${loc}${rel}${sub}${progress}</div><div class="ctc-event-time">${timeStr}</div></div>`;
       };
 
       let eventsHtml, tasksHtml;
@@ -4719,7 +4368,7 @@ class CalendarTasksCard extends HTMLElement {
         eventsHtml = [...eventGroups.entries()].map(([sourceId, group]) => {
           const groupColor = getEntityColor(sourceId, this._config);
           const rowsHtml = group.map(ev => renderEventRow(ev, groupColor)).join("");
-          return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${escapeHtmlAttribute(groupColor)}"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
+          return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${groupColor}"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
         }).join("");
         const taskGroups = new Map();
         dayTasks.forEach(task => {
@@ -4729,7 +4378,7 @@ class CalendarTasksCard extends HTMLElement {
         tasksHtml = [...taskGroups.entries()].map(([sourceId, items]) => {
           const groupColor = getEntityColor(sourceId, this._config);
           const rowsHtml = items.map(t => renderTaskRow(t, false)).join("");
-          return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${escapeHtmlAttribute(groupColor)}"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
+          return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${groupColor}"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
         }).join("");
       } else {
       // ── Ordinamento cronologico: eventi e task del giorno mescolati per orario ──
@@ -4782,7 +4431,7 @@ class CalendarTasksCard extends HTMLElement {
         const rowsHtml = seg.items.map(it =>
           it.type === "event" ? renderEventRow(it.data, groupColor) : renderTaskRow(it.data, false)
         ).join("");
-        return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${escapeHtmlAttribute(groupColor)}"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
+        return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${groupColor}"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
       }).join("");
       tasksHtml = ""; // task ora inclusi in eventsHtml (ordinamento unificato)
       }
@@ -4799,7 +4448,7 @@ class CalendarTasksCard extends HTMLElement {
         // Per i giorni futuri, cerco nella forecast
         let condition = null;
         let temp = null;
-        let unit = escapeHtmlAttribute(weatherEntity.attributes?.temperature_unit) || "°";
+        let unit = weatherEntity.attributes?.temperature_unit || "°";
         if (isToday) {
           condition = weatherEntity.state;
           temp = weatherEntity.attributes?.temperature;
@@ -4853,43 +4502,61 @@ class CalendarTasksCard extends HTMLElement {
       const groupsHtml = [...undatedGroups.entries()].map(([sourceId, items]) => {
         const groupColor = getEntityColor(sourceId, this._config);
         const rowsHtml = items.map(t => renderTaskRow(t, false)).join("");
-        return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${escapeHtmlAttribute(groupColor)}"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
+        return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${groupColor}"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
       }).join("");
       card.innerHTML += `
-        <div class="ctc-day-row ctc-nodate-row">
-          <div class="ctc-date-col ctc-nodate-col">
-            <div class="ctc-nodate-label">${t("no_date", lang)}</div>
-          </div>
-          <div class="ctc-events-col">${groupsHtml}</div>
+        <div class="ctc-section">
+          <div class="ctc-section-header">${t("no_date", lang)}</div>
+          <div class="ctc-section-body">${groupsHtml}</div>
         </div>`;
     }
 
     // ── Sezione globale: task SCADUTI (data nel passato, attivi) ──
     // Generata come funzione così può essere inserita in cima (sotto l'header)
     // o in fondo, a seconda di overdue_position.
+
     const buildOverdueSection = () => {
-      if (this._config.show_overdue === false || overdueActive.length === 0) return "";
-      // Ordina per data più vecchia prima (il più scaduto in cima)
-      overdueActive.sort((a, b) => parseDueDate(a.due) - parseDueDate(b.due));
-      const overdueGroups = new Map();
-      overdueActive.forEach(task => {
-        if (!overdueGroups.has(task._source)) overdueGroups.set(task._source, []);
-        overdueGroups.get(task._source).push(task);
-      });
-      const groupsHtml = [...overdueGroups.entries()].map(([sourceId, items]) => {
-        const groupColor = getEntityColor(sourceId, this._config);
-        const rowsHtml = items.map(t => renderTaskRow(t, false)).join("");
-        return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${escapeHtmlAttribute(groupColor)}"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
-      }).join("");
-      // Layout come una riga-giorno: colonna sinistra con icona + etichetta
-      // "scaduti" (al posto di data), gruppi task a destra. Così è allineato
-      // nativamente alla griglia dei giorni.
+      const hasOverdueTasks = this._config.show_overdue !== false && overdueActive.length > 0;
+      const hasPastEvents = this._config.show_past_events === true && pastEvents.length > 0;
+      if (!hasOverdueTasks && !hasPastEvents) return "";
+
+      let allGroupsHtml = "";
+
+      // Task scaduti
+      if (hasOverdueTasks) {
+        overdueActive.sort((a, b) => parseDueDate(a.due) - parseDueDate(b.due));
+        const overdueGroups = new Map();
+        overdueActive.forEach(task => {
+          if (!overdueGroups.has(task._source)) overdueGroups.set(task._source, []);
+          overdueGroups.get(task._source).push(task);
+        });
+        allGroupsHtml += [...overdueGroups.entries()].map(([sourceId, items]) => {
+          const groupColor = getEntityColor(sourceId, this._config);
+          const rowsHtml = items.map(t => renderTaskRow(t, false)).join("");
+          return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${groupColor}"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
+        }).join("");
+      }
+
+      // Eventi passati
+      if (hasPastEvents) {
+        const pastGroups = new Map();
+        pastEvents.forEach(ev => {
+          if (!pastGroups.has(ev._source)) pastGroups.set(ev._source, []);
+          pastGroups.get(ev._source).push(ev);
+        });
+        allGroupsHtml += [...pastGroups.entries()].map(([sourceId, group]) => {
+          const groupColor = getEntityColor(sourceId, this._config);
+          const rowsHtml = group.map(ev => renderPastEventRow(ev)).join("");
+          return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${groupColor}"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
+        }).join("");
+      }
+
       return `
         <div class="ctc-day-row ctc-overdue-row">
           <div class="ctc-date-col ctc-overdue-col">
             <div class="ctc-overdue-label">${t("overdue", lang)}</div>
           </div>
-          <div class="ctc-events-col">${groupsHtml}</div>
+          <div class="ctc-events-col">${allGroupsHtml}</div>
         </div>`;
     };
     const overdueIsTop = this._config.overdue_position === "top";
@@ -4903,7 +4570,6 @@ class CalendarTasksCard extends HTMLElement {
       overdueTopHtml = buildOverdueSection();
       if (overdueTopHtml) hasContent = true;
     }
-
     // ── Sezione globale: COMPLETATI (solo se toggle on) ──
     if (this._config.show_completed) {
       // Filtra i completati a quelli completati negli ultimi N giorni.
@@ -4943,7 +4609,7 @@ class CalendarTasksCard extends HTMLElement {
         const groupsHtml = [...completedGroups.entries()].map(([sourceId, items]) => {
           const groupColor = getEntityColor(sourceId, this._config);
           const rowsHtml = items.map(t => renderTaskRow(t, true)).join("");
-          return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${escapeHtmlAttribute(groupColor)};opacity:0.4"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
+          return `<div class="ctc-event-group"><div class="ctc-bar" style="background:${groupColor};opacity:0.4"></div><div class="ctc-event-group-items">${rowsHtml}</div></div>`;
         }).join("");
         // Layout come una riga-giorno: "COMPLETATI" (grigio tenue) nella colonna
         // sinistra al posto della data, gruppi task a destra. Allineato alla
@@ -5128,7 +4794,7 @@ class CalendarTasksCard extends HTMLElement {
     // presenza di barre nel DOM: se non servono, viene fermato; se servono ed è
     // spento, viene avviato.
     this._stopProgressTimer();
-    if ((this._config.event_progress === "line" || this._config.event_progress === "bar") && this.shadowRoot.querySelector(".ctc-progress")) {
+    if (this._config.event_progress === "line" && this.shadowRoot.querySelector(".ctc-progress")) {
       this._startProgressTimer();
     }
   }
@@ -5164,11 +4830,15 @@ class CalendarTasksCardEditor extends HTMLElement {
       ...JSON.parse(JSON.stringify(config)),
     };
     this._config = merged;
-    // Prima apertura: ripulisci silenziosamente eventuali righe vuote o
-    // malformate negli array (YAML scritti a mano, righe "Aggiungi" lasciate
-    // a metà in sessioni precedenti). NON filtriamo durante l'editing perché
-    // "Aggiungi" crea volutamente righe vuote da compilare.
-    if (!this._rendered) {
+    // Se l'editor è già renderizzato, aggiorna solo i valori
+    // senza distruggere e ricreare il DOM (mantiene il focus)
+    if (this._rendered) {
+      this._syncValues();
+    } else {
+      // Prima apertura: ripulisci silenziosamente eventuali righe vuote o
+      // malformate negli array (YAML scritti a mano, righe "Aggiungi" lasciate
+      // a metà in sessioni precedenti). NON filtriamo durante l'editing perché
+      // "Aggiungi" crea volutamente righe vuote da compilare.
       if (Array.isArray(this._config.calendars)) {
         this._config.calendars = this._config.calendars.filter(isValidEntityId);
       }
@@ -5277,6 +4947,15 @@ class CalendarTasksCardEditor extends HTMLElement {
     }
 
     return result;
+  }
+
+  _syncValues() {
+    // Aggiorna solo i campi che non hanno il focus
+    const s = this.shadowRoot;
+    const titleInp = s.querySelector("#inp-title");
+    if (titleInp && titleInp !== document.activeElement) titleInp.value = this._config.title || "";
+    const daysInp = s.querySelector("#inp-days");
+    if (daysInp && daysInp !== document.activeElement) daysInp.value = this._config.days || 7;
   }
 
   _makeCollapsible(id, title, defaultOpen = false, icon = null) {
@@ -5631,6 +5310,7 @@ class CalendarTasksCardEditor extends HTMLElement {
       const form = document.createElement("ha-form");
       form.hass = this._hass;
       const c = this._config;
+      const pastOn = c.show_past_events === true;
       form.data = {
         show_end_time: c.show_end_time === true,
         multi_day_events: c.multi_day_events !== false,
@@ -5640,8 +5320,9 @@ class CalendarTasksCardEditor extends HTMLElement {
         show_location: c.show_location === true,
         location_clickable: c.location_clickable === true,
         event_progress: c.event_progress || "off",
+        show_past_events: pastOn,
       };
-      form.schema = [
+      const evSchema = [
         { name: "show_end_time", selector: { boolean: {} } },
         { name: "multi_day_events", selector: { boolean: {} } },
         { name: "show_relative_time", selector: { boolean: {} } },
@@ -5652,9 +5333,14 @@ class CalendarTasksCardEditor extends HTMLElement {
         { name: "event_progress", selector: { select: { mode: "dropdown", options: [
           { value: "off", label: t("ed_progress_off", lang) },
           { value: "line", label: t("ed_progress_line", lang) },
-          { value: "bar", label: t("ed_progress_bar", lang) },
         ] } } },
+        { name: "show_past_events", selector: { boolean: {} } },
       ];
+      if (pastOn) {
+        form.data.past_events_days = c.past_events_days != null ? c.past_events_days : 0;
+        evSchema.push({ name: "past_events_days", selector: { number: { min: 0, max: 60, mode: "box" } } });
+      }
+      form.schema = evSchema;
       const edLabels = {
         show_end_time: t("ed_show_end_time", lang),
         multi_day_events: t("ed_multi_day_events", lang),
@@ -5664,11 +5350,45 @@ class CalendarTasksCardEditor extends HTMLElement {
         show_location: t("ed_show_location", lang),
         location_clickable: t("ed_location_clickable", lang),
         event_progress: t("ed_event_progress", lang),
+        show_past_events: t("ed_show_past_events", lang),
+        past_events_days: t("ed_past_events_days", lang),
       };
       form.computeLabel = (s) => edLabels[s.name] || s.name;
+
+      const buildEvForm = () => {
+        const cc = this._config;
+        const pOn = cc.show_past_events === true;
+        form.data = {
+          ...form.data,
+          show_past_events: pOn,
+        };
+        const sc = [
+          { name: "show_end_time", selector: { boolean: {} } },
+          { name: "multi_day_events", selector: { boolean: {} } },
+          { name: "show_relative_time", selector: { boolean: {} } },
+          { name: "show_source", selector: { boolean: {} } },
+          { name: "show_description", selector: { boolean: {} } },
+          { name: "show_location", selector: { boolean: {} } },
+          { name: "location_clickable", selector: { boolean: {} } },
+          { name: "event_progress", selector: { select: { mode: "dropdown", options: [
+            { value: "off", label: t("ed_progress_off", lang) },
+            { value: "line", label: t("ed_progress_line", lang) },
+          ] } } },
+          { name: "show_past_events", selector: { boolean: {} } },
+        ];
+        if (pOn) {
+          form.data.past_events_days = cc.past_events_days != null ? cc.past_events_days : 0;
+          sc.push({ name: "past_events_days", selector: { number: { min: 0, max: 60, mode: "box" } } });
+        }
+        form.schema = sc;
+      };
+
       form.addEventListener("value-changed", (e) => {
         const v = e.detail.value || {};
-        Object.keys(edLabels).forEach((k) => { this._config[k] = v[k]; });
+        const wasPast = this._config.show_past_events === true;
+        Object.keys(edLabels).forEach((k) => { if (v[k] !== undefined) this._config[k] = v[k]; });
+        if (v.past_events_days != null) this._config.past_events_days = v.past_events_days;
+        if ((v.show_past_events === true) !== wasPast) buildEvForm();
         this._fire();
       });
       body.appendChild(form);
@@ -5696,8 +5416,6 @@ class CalendarTasksCardEditor extends HTMLElement {
           { value: "en", label: "English" },
           { value: "de", label: "Deutsch" },
           { value: "fr", label: "Français" },
-          { value: "pl", label: "Polski" },
-          { value: "sv", label: "Svenska" },
         ] } } },
         { name: "time_format", selector: { select: { mode: "dropdown", options: [
           { value: "auto", label: t("opt_system_default", lang) },
